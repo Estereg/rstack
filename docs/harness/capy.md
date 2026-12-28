@@ -5,7 +5,7 @@ Cómo se hace en Capy cada [operación del Captain](../../skills/captain/SKILL.m
 | Operación | En Capy |
 |---|---|
 | Abrir | `tools.thread.create`, con `machine` = el dispositivo elegido, el modelo y el encargo. `model_id` va tal cual; `reasoning_mode`, solo si no es `null`. |
-| Decir | `tools.message.agent`, con `to` = el id o código del thread. Uno frenado por un límite necesita además `model.model_id` y `reasoning_mode`, iguales a los que tenía. |
+| Decir | `tools.message.agent`, con `to` = el id o código del thread. Uno frenado por un límite necesita además `model.model_id` y `reasoning_mode`, iguales a los que tenía. No está comprobado si a un thread que trabaja le entra en ese turno o al terminar: si [cambia el encargo](../../skills/issue-dispatch/SKILL.md#fallos), mirá con `tools.thread.get` que lo haya tomado. |
 | Leer | `tools.thread.get`; la tripulación y sus pedidos abiertos, con `tools.captain.get`. |
 | Contar | `tools.thread.list` con scope `all`: los threads `working` y `waiting` de cada dispositivo. No cuentes el que se llama `Architect · <proyecto>`. |
 | Cerrar | Archivar el thread. |
@@ -25,4 +25,5 @@ Cómo se hace en Capy cada [operación del Captain](../../skills/captain/SKILL.m
 
 - **Hooks.** Los de rstack son de Claude Code: en un thread de Capy no corren. Lo que frena una PR ahí es que el Captain siga el flujo.
 - **Dispositivos.** Usá solo las máquinas de la config. `machine: "cloud"` y `"fresh"` abren sesiones fuera de ella.
+- **Cupo de uso.** No hay una forma comprobada de mirarlo antes. Preguntale al dueño si vas a abrir muchos threads; si no contesta, seguí hasta el límite.
 - **Límites de uso.** Aparecen como un pedido `kind: credits` o un `credits_consent_required` con un mensaje de límite. Confirmá que sea del thread y no de un subagente suyo. No autorices créditos: [se espera el reset](../../skills/issue-dispatch/SKILL.md#límites-de-uso).
