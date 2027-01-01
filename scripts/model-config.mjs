@@ -29,6 +29,7 @@ export function resolveModel({
   };
   if (profile !== defaultProfile && !family) throw new Error(`Perfil de modelo desconocido: ${profile}.`);
 
+  const bundledTarget = bundled.profiles[profile]?.targets?.[harness];
   const configuredTarget = family?.targets?.[harness];
   const target = typeof configuredTarget === 'string' ? {model_id: configuredTarget} : configuredTarget;
 
@@ -50,7 +51,7 @@ export function resolveModel({
   // An explicit native ID keeps the runtime’s effort defaults unless the caller supplies an effort.
   let effort = reasoning;
   if (effort === undefined && model === undefined) {
-    const roleEfforts = {...family?.roles, ...target?.roles};
+    const roleEfforts = {...family?.roles, ...bundledTarget?.roles, ...target?.roles};
     effort = family
       ? (Object.hasOwn(roleEfforts, role) ? roleEfforts[role] : roleEfforts[effortRole])
       : base.reasoning_mode;
@@ -62,7 +63,7 @@ export function resolveModel({
     throw new Error(`${profile} no admite el nivel ${effort} en rstack.`);
 
   const selection = {model_id: modelId, reasoning_mode: effort ?? null};
-  const driverKind = target?.driver_kind ?? bundled.profiles[profile]?.targets?.[harness]?.driver_kind;
+  const driverKind = target?.driver_kind ?? bundledTarget?.driver_kind;
   if (harness === 't3-code' && driverKind !== undefined) {
     if (typeof driverKind !== 'string' || !driverKind.trim())
       throw new Error(`Tipo de proveedor T3 Code inválido para ${profile}.`);

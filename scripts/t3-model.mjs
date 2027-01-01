@@ -21,12 +21,13 @@ export function t3ModelSelection({model_id, reasoning_mode, driver_kind}, catalo
   if (candidates.length > 1) throw new Error(`Elegí --instance entre: ${candidates.map(provider => provider.providerInstanceId).join(', ')}.`);
 
   const provider = candidates[0];
+  const models = provider.models.filter(entry => entry.id === model_id);
+  if (models.length !== 1) throw new Error(`ID de modelo ${model_id} duplicado en ${provider.providerInstanceId}.`);
   const selection = {instanceId: provider.providerInstanceId, model: model_id};
   if (reasoning_mode === null) return selection;
 
-  const model = provider.models.find(entry => entry.id === model_id);
-  const options = (model.options ?? []).filter(option =>
-    effortOptions.has(option.id) && option.values?.includes(reasoning_mode),
+  const options = (models[0].options ?? []).filter(option =>
+    effortOptions.has(option.id) && Array.isArray(option.values) && option.values.includes(reasoning_mode),
   );
   if (options.length !== 1) throw new Error(`${model_id} no ofrece un ajuste inequívoco para el esfuerzo ${reasoning_mode} en ${selection.instanceId}.`);
   return {...selection, options: {[options[0].id]: reasoning_mode}};
