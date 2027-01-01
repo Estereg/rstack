@@ -39,7 +39,7 @@ test('translates a pstack selection through each host catalog', t => {
     {id: 'anthropic/claude-opus-5-5', reasoning_modes: ['high', 'xhigh']},
   ]}));
   writeFileSync(t3, JSON.stringify({providers: [
-    {providerInstanceId: 'test', driverKind: 'antigravity', models: [
+    {providerInstanceId: 'test', driverKind: 'antigravity', canRunChildTask: true, canRunCrossProviderChildTask: true, models: [
       {id: 'claude-opus-5-5', options: [{id: 'thought_level', values: ['high']}]},
     ]},
   ]}));
@@ -62,6 +62,14 @@ test('translates a pstack selection through each host catalog', t => {
   assert.match(run('capy', 'gemini-4-neon-xhigh', capy).stderr, /xhigh/);
   assert.match(run('pi-roam', 'claude-opus-5-5-high-fast', roam).stderr, /equivalencia/);
   assert.match(run('capy', 'gemini-4-neon-high', capy, ['--profile', 'opus']).stderr, /no se combina/);
+  writeFileSync(t3, JSON.stringify({providers: [
+    {providerInstanceId: 'test', driverKind: 'antigravity', canRunChildTask: false, models: [
+      {id: 'claude-opus-5-5', options: [{id: 'thought_level', values: ['high']}]},
+    ]},
+  ]}));
+  const chatOnly = run('t3-code', 'claude-opus-5-5-high', t3, ['--instance', 'test']);
+  assert.equal(chatOnly.status, 1);
+  assert.match(chatOnly.stderr, /permite delegar/);
   const withoutCatalog = spawnSync(process.execPath, [
     cli, '--harness', 'pi-roam', '--role', 'implementation', '--pstack-model', 'claude-opus-5-5-high',
   ], {encoding: 'utf8'});

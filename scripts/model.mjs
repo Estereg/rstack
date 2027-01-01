@@ -34,7 +34,7 @@ try {
     const catalog = values.catalog === undefined ? undefined
       : JSON.parse(readFileSync(values.catalog === '-' ? 0 : values.catalog, 'utf8'));
     if (isT3) {
-      console.log(JSON.stringify(resolveT3Model(options, catalog, values.instance)));
+      console.log(JSON.stringify(resolveT3Model({...options, requireDelegate: slug !== undefined}, catalog, values.instance)));
     } else {
       const selection = resolveModel(options);
       if (catalog !== undefined) checkPortableCatalog(selection, catalog, values.harness);

@@ -18,7 +18,7 @@ For a pstack `Task`, preserve its kickoff, parallelism and model choice. Start a
 
 ## Model selection
 
-Keep the original `setup-pstack` role names, budget and candidate lists. On these three hosts, use `~/.config/rstack/pstack-models.md` for that table. Keep the table format from [setup-pstack](../../skills/setup-pstack/SKILL.md). Read it explicitly when selecting a model. It is not an automatically loaded rule on these hosts. On setup, detect models from the host, record choices explicitly, and validate each selected entry. Existing Cursor and Claude Code rules have their own locations.
+Keep the original `setup-pstack` role names, budget and candidate lists. On these three hosts, use `~/.config/rstack/pstack-models.md` for that table. Keep the table format from [setup-pstack](../../skills/setup-pstack/SKILL.md). Read it explicitly when selecting a model. It is not an automatically loaded rule on these hosts. On setup, detect models from the host and validate each entry before writing the table. When the original default names an unavailable variant, leave that role unset and report which explicit selection it needs. Resolve that role before opening a delegate. To use a different supported variant, choose it explicitly and record the choice in the table. The Cursor slug migration and its mandatory fast suffix apply to the Cursor rule only. Existing Cursor and Claude Code rules have their own locations.
 
 For each entry selected by pstack, translate it at launch:
 
@@ -27,7 +27,7 @@ node scripts/model.mjs --role implementation --harness pi-roam \
   --pstack-model gemini-4-neon-high --catalog /path/to/host-catalog.json
 ```
 
-Use the intended rstack role when recording the selection. The supplied pstack model determines the profile and requested effort. `auto` and `inherit-parent` return `{"inherit":true}`. Omit the model override only when the client really can inherit it. For T3 Code, use the native catalog and `--instance` when required. Follow [Models and platforms](../models.md) to collect a catalog or configure DeepSeek using the exact native ID. An unknown model, missing effort, ambiguous match, disabled instance or unsupported variant stops that model selection.
+Use the intended rstack role when recording the selection. In T3 Code this path checks delegation capability, including whether it can launch a child from the current provider. The supplied pstack model determines the profile and requested effort. `auto` and `inherit-parent` return `{"inherit":true}`. Omit the model override only when the client really can inherit it. For T3 Code, use the native catalog and `--instance` when required. Follow [Models and platforms](../models.md) to collect a catalog or configure DeepSeek using the exact native ID. An unknown model, missing effort, ambiguous match, disabled instance or unsupported variant stops that model selection.
 
 A pstack slug ending in `-fast` requests a variant. An entry in `pstack_aliases` in the user model config maps an exact slug to a named profile. Use an alias only after verifying the corresponding variant, or after the user explicitly authorizes the different selection. The suffix is never removed automatically. If an exact native model is already in the host catalog, choose it directly with `--model` and pass only its supported effort. Record which IDs and efforts actually executed. Judge panels and cross-model evals need independent eligible participants as required by their playbooks.
 

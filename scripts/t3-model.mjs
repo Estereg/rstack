@@ -10,10 +10,10 @@ export function resolveT3Model(options, catalog, instanceId) {
     t3Driver = instances[0]?.driverKind;
   }
   const selection = resolveModel({...options, t3Driver});
-  return t3ModelSelection(selection, catalog, instanceId);
+  return t3ModelSelection(selection, catalog, instanceId, {requireDelegate: options.requireDelegate});
 }
 
-export function t3ModelSelection({model_id, reasoning_mode, driver_kind}, catalog, instanceId) {
+export function t3ModelSelection({model_id, reasoning_mode, driver_kind}, catalog, instanceId, {requireDelegate = false} = {}) {
   if (!Array.isArray(catalog?.providers)) throw new Error('El catálogo debe contener providers de orchestrator_capabilities.');
 
   if (instanceId !== undefined && (typeof instanceId !== 'string' || !instanceId.trim()))
@@ -24,8 +24,14 @@ export function t3ModelSelection({model_id, reasoning_mode, driver_kind}, catalo
     && (!driver_kind || provider?.driverKind === driver_kind)
     && Array.isArray(provider?.models) && provider.models.some(model => model?.id === model_id),
   );
-  const candidates = matches.filter(provider => !provider.constraints?.includes('Provider instance is disabled.'));
+  const enabled = matches.filter(provider => !provider.constraints?.includes('Provider instance is disabled.'));
+  const candidates = requireDelegate ? enabled.filter(provider =>
+    provider.canRunChildTask === true &&
+    (provider.providerInstanceId === catalog.inheritedProviderInstanceId || provider.canRunCrossProviderChildTask === true)
+  ) : enabled;
   if (candidates.length === 0) {
+    if (enabled.length > 0 && requireDelegate)
+      throw new Error(`Ninguna instancia de T3 Code permite delegar con ${model_id} desde esta sesión.`);
     if (matches.length > 0) {
       const disabled = matches.map(provider => provider.providerInstanceId).join(', ');
       throw new Error(`Instancias de T3 Code deshabilitadas para ${model_id}: ${disabled}.`);
