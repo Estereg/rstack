@@ -1,0 +1,164 @@
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {mkdtempSync, rmSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import test from 'node:test';
+import {fileURLToPath} from 'node:url';
+import {resolveModel} from '../model-config.mjs';
+import {t3ModelSelection} from '../t3-model.mjs';
+
+const cli = fileURLToPath(new URL('../model.mjs', import.meta.url));
+const bundled = fileURLToPath(new URL('../../config/models.json', import.meta.url));
+const offline = options => resolveModel({configPath: bundled, profile: 'default', ...options});
+
+function fixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'rstack-model-test-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  return dir;
+}
+
+test('keeps the historical dispatch defaults, including the UI reviewer', () => {
+  for (const harness of ['capy', 'pi-roam']) {
+    assert.deepEqual(offline({harness, role: 'implementation'}), {model_id: 'custom/deepseek-v4-flash', reasoning_mode: null});
+    for (const role of ['verifier', 'ui-auditor', 'architect']) {
+      assert.deepEqual(offline({harness, role}), {model_id: 'anthropic/claude-opus-5-5', reasoning_mode: 'high'});
+    }
+  }
+});
+
+const models = {
+  haiku: ['anthropic', 'claude-haiku-5-5', ['low', 'medium', 'medium']],
+  sonnet: ['anthropic', 'claude-sonnet-5-6', ['medium', 'high', 'high']],
+  opus: ['anthropic', 'claude-opus-5-5', ['high', 'high', 'high']],
+  'opus-5-6': ['anthropic', 'claude-opus-5-6', ['high', 'high', 'high']],
+  fable: ['anthropic', 'claude-fable-5-2', ['high', 'xhigh', 'xhigh']],
+  helium: ['google', 'gemini-helium', ['low', 'medium', 'medium']],
+  neon: ['google', 'gemini-4-neon', ['xhigh', 'xhigh', 'xhigh']],
+  carbon: ['google', 'gemini-4-carbon', ['high', 'high', 'high']],
+};
+const roleIndex = {implementation: 0, verifier: 1, 'ui-auditor': 1, architect: 2, captain: 2};
+
+test('uses native Claude and Gemini IDs and the platform effort across all roles', () => {
+  for (const harness of ['capy', 'pi-roam']) {
+    for (const [role, index] of Object.entries(roleIndex)) {
+      for (const [profile, [provider, model, efforts]] of Object.entries(models)) {
+        const reasoning_mode = harness === 'capy' && ['neon', 'fable'].includes(profile) ? 'high' : efforts[index];
+        assert.deepEqual(offline({harness, role, profile}), {model_id: `${provider}/${model}`, reasoning_mode});
+      }
+    }
+  }
+});
+
+test('uses per-role choices and host-specific Gemini IDs from a partial user config', t => {
+  const configPath = join(fixture(t), 'models.json');
+  writeFileSync(configPath, JSON.stringify({
+    role_profiles: {implementation: 'helium', verifier: 'neon'},
+    profiles: {
+      helium: {targets: {'pi-roam': 'google/gemini-helium'}},
+      neon: {
+        targets: {capy: {model_id: 'custom/neon', reasoning_modes: ['high'], roles: {verifier: 'high'}}},
+        roles: {'ui-auditor': null},
+      },
+    },
+  }));
+  for (const [harness, role, model_id, reasoning_mode] of [
+    ['pi-roam', 'implementation', 'google/gemini-helium', 'low'],
+    ['capy', 'verifier', 'custom/neon', 'high'],
+    ['capy', 'ui-auditor', 'custom/neon', null],
+    ['capy', 'architect', 'anthropic/claude-opus-5-5', 'high'],
+  ]) {
+    assert.deepEqual(resolveModel({configPath, profile: null, role, harness}), {model_id, reasoning_mode});
+  }
+  assert.deepEqual(resolveModel({configPath, profile: null, role: 'implementation', harness: 'capy'}), {
+    model_id: 'google/gemini-helium', reasoning_mode: 'low',
+  });
+  assert.deepEqual(resolveModel({configPath, profile: null, role: 'verifier', harness: 'pi-roam'}), {
+    model_id: 'google/gemini-4-neon', reasoning_mode: 'xhigh',
+  });
+});
+
+test('supports explicit advertised IDs and rejects invalid model and effort values', () => {
+  const base = {harness: 't3-code', role: 'architect', profile: 'neon'};
+  assert.deepEqual(offline({...base, model: 'custom/gemini-4-neon'}), {
+    model_id: 'custom/gemini-4-neon', reasoning_mode: null,
+  });
+  assert.throws(() => offline({...base, reasoning: 'minimal'}), /no admite/);
+  assert.deepEqual(offline({...base, model: 'claude-sonnet-5-5', reasoning: 'max'}), {
+    model_id: 'claude-sonnet-5-5', reasoning_mode: 'max',
+  });
+  assert.deepEqual(offline({...base, harness: 'pi-roam', profile: 'helium', reasoning: 'minimal'}), {
+    model_id: 'google/gemini-helium', reasoning_mode: 'minimal',
+  });
+  assert.throws(() => offline({...base, model: '--other'}), /ID de modelo inválido/);
+  assert.throws(() => offline({...base, profile: 'toString'}), /desconocido/);
+});
+
+const standardLevels = ['low', 'medium', 'high'];
+const geminiOptions = [{id: 'thought_level', values: [...standardLevels, 'xhigh'], default: 'high'}];
+const claudeOptions = [{id: 'effort', values: [...standardLevels, 'xhigh', 'max'], default: 'medium'}];
+const catalog = {
+  providers: [
+    {providerInstanceId: 'gemini-primary', driverKind: 'antigravity', constraints: [], models: [
+      {id: 'gemini-4-neon', options: geminiOptions},
+      {id: 'gemini-helium', options: geminiOptions},
+      {id: 'gemini-4-carbon', options: [{id: 'thought_level', values: standardLevels}]},
+      {id: 'claude-opus-5-6', options: geminiOptions},
+    ]},
+    {providerInstanceId: 'claude-primary', driverKind: 'claudeAgent', constraints: [], models:
+      Object.values(models).filter(([provider]) => provider === 'anthropic')
+        .map(([, id]) => ({id, options: claudeOptions})),
+    },
+    {providerInstanceId: 'gemini-disabled', driverKind: 'antigravity', constraints: ['Provider instance is disabled.'], models: [
+      {id: 'gemini-helium', options: geminiOptions},
+    ]},
+  ],
+};
+
+test('builds native T3 Code payloads for all profiles and roles', () => {
+  for (const [role, index] of Object.entries(roleIndex)) {
+    for (const [profile, [provider, model, efforts]] of Object.entries(models)) {
+      const choice = offline({harness: 't3-code', role, profile});
+      const [instanceId, option] = provider === 'anthropic'
+        ? ['claude-primary', 'effort'] : ['gemini-primary', 'thought_level'];
+      assert.deepEqual(t3ModelSelection(choice, catalog), {instanceId, model, options: {[option]: efforts[index]}});
+    }
+  }
+});
+
+test('keeps Claude on the Claude connection, even when another driver advertises the same ID', () => {
+  const opus = offline({harness: 't3-code', role: 'architect', profile: 'opus-5-6'});
+  const disabledClaude = {providers: catalog.providers.map(provider => provider.driverKind === 'claudeAgent'
+    ? {...provider, constraints: ['Provider instance is disabled.']} : provider)};
+  assert.throws(() => t3ModelSelection(opus, disabledClaude), /deshabilitadas.*claude-primary/);
+  assert.throws(() => t3ModelSelection(opus, catalog, 'gemini-primary'), /mediante claudeAgent/);
+  assert.throws(() => offline({harness: 't3-code', role: 'architect', profile: 'carbon', reasoning: 'xhigh'}), /no admite/);
+});
+
+test('rejects missing models, disabled instances, ambiguous instances and invalid effort', () => {
+  const choice = {model_id: 'gemini-helium', reasoning_mode: 'medium'};
+  assert.throws(() => t3ModelSelection(choice, catalog, 'gemini-disabled'), /deshabilitadas.*gemini-disabled/);
+  assert.throws(() => t3ModelSelection({...choice, model_id: 'gemini-helium-medium'}, catalog), /no ofrece/);
+  assert.throws(() => t3ModelSelection({...choice, reasoning_mode: 'minimal'}, catalog), /esfuerzo minimal/);
+  const duplicate = {providers: [...catalog.providers, {...catalog.providers[0], providerInstanceId: 'other'}]};
+  assert.throws(() => t3ModelSelection(choice, duplicate), /--instance/);
+  assert.deepEqual(t3ModelSelection({...choice, reasoning_mode: null}, duplicate, 'other'), {
+    instanceId: 'other', model: 'gemini-helium',
+  });
+});
+
+test('T3 CLI emits payloads from the catalog and preserves implicit effort', () => {
+  const args = [cli, '--role', 'verifier', '--harness', 't3-code', '--catalog', '-', '--profile', 'neon', '--config', bundled];
+  const options = {encoding: 'utf8', input: JSON.stringify(catalog)};
+  const run = spawnSync(process.execPath, args, options);
+  assert.equal(run.status, 0, run.stderr);
+  assert.deepEqual(JSON.parse(run.stdout), {
+    instanceId: 'gemini-primary', model: 'gemini-4-neon', options: {thought_level: 'xhigh'},
+  });
+  const nativeDefault = spawnSync(process.execPath, [...args, '--reasoning', 'none'], options);
+  assert.deepEqual(JSON.parse(nativeDefault.stdout), {instanceId: 'gemini-primary', model: 'gemini-4-neon'});
+  const missing = spawnSync(process.execPath, args, {...options, input: '{"providers":[]}'});
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /no ofrece/);
+  assert.equal(missing.stdout, '');
+});
