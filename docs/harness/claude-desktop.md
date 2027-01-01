@@ -1,8 +1,8 @@
 # pstack in Claude Desktop
 
-The local rstack MCP server exposes workflow documents for reading in Claude Desktop. It can list the skills and agents and open the original Poteto Mode instructions. It does not launch sessions, run commands, write files or select the model for a Claude Desktop conversation.
+The local rstack MCP server exposes workflow documents for reading in Claude Desktop. It lists the tracked skills and agents in the rstack checkout and can open the original Poteto Mode instructions. It does not launch sessions, run commands, write files or select the model for a Claude Desktop conversation.
 
-With Node 22 installed, add this entry under `mcpServers` in Claude Desktop's local MCP configuration. Use absolute paths to Node and the rstack checkout.
+With Git and Node 22 installed, add this entry under `mcpServers` in Claude Desktop's local MCP configuration. Use absolute paths to Node and the rstack checkout.
 
 ```json
 {

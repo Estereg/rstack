@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {spawnSync} from 'node:child_process';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -25,4 +28,28 @@ test('desktop serves pstack documents through MCP without accepting arbitrary pa
   assert.match(responses[2].result.content[0].text, /^agents\/poteto-agent\.md$/m);
   assert.match(responses[3].result.content[0].text, /^# Poteto mode$/m);
   assert.equal(responses[4].result.isError, true);
+});
+
+test('desktop does not list local files outside the tracked workflow library', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'rstack-desktop-test-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  mkdirSync(join(dir, 'skills'));
+  mkdirSync(join(dir, 'mcp'));
+  const server = join(dir, 'mcp/pstack-desktop.mjs');
+  copyFileSync(fileURLToPath(new URL('../../mcp/pstack-desktop.mjs', import.meta.url)), server);
+  writeFileSync(join(dir, 'skills/published.md'), '# Published');
+  writeFileSync(join(dir, 'skills/local.md'), '# Local-only notes');
+  mkdirSync(join(dir, 'agents'));
+  mkdirSync(join(dir, 'docs/guide'), {recursive: true});
+  mkdirSync(join(dir, 'docs/harness'));
+  for (const args of [['init', '-q'], ['add', 'skills/published.md']]) {
+    assert.equal(spawnSync('git', args, {cwd: dir}).status, 0);
+  }
+  const child = spawnSync(process.execPath, [server], {
+    input: JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'list_workflows'}}) + '\n',
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.equal(child.status, 0, child.stderr);
+  assert.equal(JSON.parse(child.stdout).result.content[0].text, 'skills/published.md');
 });

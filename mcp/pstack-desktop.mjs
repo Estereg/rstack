@@ -1,20 +1,25 @@
 #!/usr/bin/env node
-import {readdirSync, readFileSync} from 'node:fs';
-import {join, relative} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {readFileSync, realpathSync} from 'node:fs';
+import {isAbsolute, join, relative, sep} from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 
-const root = new URL('../', import.meta.url);
-const files = new Map();
-for (const directory of ['skills/', 'agents/', 'docs/guide/', 'docs/harness/']) {
-  for (const entry of readdirSync(new URL(directory, root), {recursive: true, withFileTypes: true})) {
-    if (!entry.isFile() || !entry.name.endsWith('.md')) continue;
-    const path = join(entry.parentPath, entry.name);
-    const name = relative(fileURLToPath(root), path).replaceAll('\\', '/');
-    if (name.split('/').some(component => component === 'node_modules' || component.startsWith('.'))) continue;
-    if (name.startsWith('skills/statechart/scripts/test/')) continue;
-    files.set(name, path);
+const root = realpathSync(fileURLToPath(new URL('../', import.meta.url)));
+const tracked = execFileSync('git', ['ls-files', '-z', '--', 'skills', 'agents', 'docs/guide', 'docs/harness'], {
+  cwd: root, encoding: 'utf8',
+});
+const files = new Set(tracked.split('\0').filter(name =>
+  name.endsWith('.md') && !name.startsWith('skills/statechart/scripts/test/'),
+));
+
+function readWorkflow(name) {
+  const path = realpathSync(join(root, name));
+  const location = relative(root, path);
+  if (isAbsolute(location) || location === '..' || location.startsWith(`..${sep}`)) {
+    throw new Error('Workflow path leaves the checkout');
   }
+  return readFileSync(path, 'utf8');
 }
 
 const tools = [
@@ -70,7 +75,7 @@ for await (const line of createInterface({input: process.stdin})) {
         if (params?.name === 'list_workflows') {
           reply.result = content([...files.keys()].sort().join('\n'));
         } else if (params?.name === 'read_workflow' && files.has(params.arguments?.path)) {
-          reply.result = content(readFileSync(files.get(params.arguments.path), 'utf8'));
+          reply.result = content(readWorkflow(params.arguments.path));
         } else {
           reply.result = {...content('Unknown tool or workflow path.'), isError: true};
         }
