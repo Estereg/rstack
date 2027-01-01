@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {resolveModel} from '../model-config.mjs';
-import {t3ModelSelection} from '../t3-model.mjs';
+import {resolveT3Model, t3ModelSelection} from '../t3-model.mjs';
 
 const cli = fileURLToPath(new URL('../model.mjs', import.meta.url));
 const bundled = fileURLToPath(new URL('../../config/models.json', import.meta.url));
@@ -103,6 +103,7 @@ const catalog = {
       {id: 'gemini-4-neon', options: geminiOptions},
       {id: 'gemini-helium', options: geminiOptions},
       {id: 'gemini-4-carbon', options: [{id: 'thought_level', values: standardLevels}]},
+      {id: 'claude-opus-5-5', options: [{id: 'thought_level', values: standardLevels}]},
       {id: 'claude-opus-5-6', options: geminiOptions},
     ]},
     {providerInstanceId: 'claude-primary', driverKind: 'claudeAgent', constraints: [], models:
@@ -132,7 +133,139 @@ test('keeps Claude on the Claude connection, even when another driver advertises
     ? {...provider, constraints: ['Provider instance is disabled.']} : provider)};
   assert.throws(() => t3ModelSelection(opus, disabledClaude), /deshabilitadas.*claude-primary/);
   assert.throws(() => t3ModelSelection(opus, catalog, 'gemini-primary'), /mediante claudeAgent/);
+  assert.throws(() => resolveT3Model({
+    configPath: bundled, harness: 't3-code', role: 'architect', profile: 'opus-5-6',
+  }, catalog, 'gemini-primary'), /mediante claudeAgent/);
   assert.throws(() => offline({harness: 't3-code', role: 'architect', profile: 'carbon', reasoning: 'xhigh'}), /no admite/);
+});
+
+const opus = {configPath: bundled, harness: 't3-code', profile: 'opus'};
+
+test('routes every Opus role through Antigravity only on explicit instance selection', () => {
+  for (const role of Object.keys(roleIndex)) {
+    assert.deepEqual(resolveT3Model({...opus, role}, catalog), {
+      instanceId: 'claude-primary', model: 'claude-opus-5-5', options: {effort: 'high'},
+    });
+    assert.deepEqual(resolveT3Model({...opus, role}, catalog, 'claude-primary'), {
+      instanceId: 'claude-primary', model: 'claude-opus-5-5', options: {effort: 'high'},
+    });
+    assert.deepEqual(resolveT3Model({...opus, role}, catalog, 'gemini-primary'), {
+      instanceId: 'gemini-primary', model: 'claude-opus-5-5', options: {thought_level: 'high'},
+    });
+  }
+  const options = {...opus, role: 'verifier'};
+  const [antigravity, claude] = catalog.providers;
+  assert.throws(() => resolveT3Model(options, {providers: [antigravity]}), /mediante claudeAgent/);
+  assert.throws(() => resolveT3Model({...options, reasoning: 'xhigh'}, catalog, 'gemini-primary'), /no admite el nivel xhigh/);
+  const native = resolveT3Model({...options, model: 'claude-opus-5-5'}, catalog, 'gemini-primary');
+  assert.deepEqual(native, {instanceId: 'gemini-primary', model: 'claude-opus-5-5'});
+  const duplicate = {...claude, providerInstanceId: antigravity.providerInstanceId};
+  for (const providers of [[antigravity, duplicate], [duplicate, antigravity]]) {
+    assert.throws(() => resolveT3Model(options, {providers}, 'gemini-primary'), /duplicado.*gemini-primary/);
+  }
+  const disabled = {...antigravity, constraints: ['Provider instance is disabled.']};
+  const another = {...antigravity, providerInstanceId: 'another-antigravity'};
+  assert.throws(() => resolveT3Model(options, {providers: [disabled, another, claude]}, 'gemini-primary'), /deshabilitadas.*gemini-primary/);
+});
+
+test('checks the exact alternate ID, role effort and capabilities at the T3 CLI', t => {
+  const configPath = join(fixture(t), 'models.json');
+  const t3Target = {
+    model_id: 'claude-opus-5-5',
+    by_driver: {antigravity: {model_id: 'site-opus', roles: {'ui-auditor': 'low'}}},
+  };
+  writeFileSync(configPath, JSON.stringify({profiles: {opus: {targets: {'t3-code': t3Target}}}}));
+  const args = [cli, '--role', 'ui-auditor', '--harness', 't3-code', '--profile', 'opus',
+    '--catalog', '-', '--config', configPath, '--instance', 'gemini-primary'];
+  const [antigravity, claude] = catalog.providers;
+  const run = models => spawnSync(process.execPath, args, {encoding: 'utf8',
+    input: JSON.stringify({providers: [{...antigravity, models}, claude]}),
+  });
+  const missing = run(antigravity.models);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /no ofrece site-opus mediante antigravity/);
+  assert.equal(missing.stdout, '');
+  const incompatible = run([{id: 'site-opus', options: [{id: 'thought_level', values: ['high']}]}]);
+  assert.equal(incompatible.status, 1);
+  assert.match(incompatible.stderr, /esfuerzo low/);
+  const success = run([{id: 'site-opus', options: [{id: 'thought_level', values: ['low']}]}]);
+  assert.equal(success.status, 0, success.stderr);
+  assert.deepEqual(JSON.parse(success.stdout), {
+    instanceId: 'gemini-primary', model: 'site-opus', options: {thought_level: 'low'},
+  });
+  delete t3Target.by_driver.antigravity.model_id;
+  writeFileSync(configPath, JSON.stringify({profiles: {opus: {targets: {'t3-code': t3Target}}}}));
+  const invalid = run(antigravity.models);
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stderr, /profiles\.opus\.targets\.t3-code\.by_driver\.antigravity/);
+});
+
+test('uses the exact public DeepSeek IDs only for opt-in Capy profiles', () => {
+  for (const [profile, model_id] of [
+    ['deepseek-flash', 'deepseek/deepseek-v4.1-flash-1214'],
+    ['deepseek-pro', 'deepseek/deepseek-v4-pro'],
+  ]) {
+    for (const role of Object.keys(roleIndex)) {
+      assert.deepEqual(offline({profile, harness: 'capy', role}), {model_id, reasoning_mode: null});
+    }
+    for (const harness of ['pi-roam', 't3-code']) {
+      assert.throws(() => offline({profile, harness, role: 'implementation'}),
+        {message: `Configurá profiles.${profile}.targets.${harness} con el ID de esa plataforma, o pasalo con --model.`});
+    }
+  }
+});
+
+test('accepts configured DeepSeek IDs for Pi Roam and T3 Code', t => {
+  const configPath = join(fixture(t), 'models.json');
+  for (const profile of ['deepseek-flash', 'deepseek-pro']) {
+    writeFileSync(configPath, JSON.stringify({profiles: {[profile]: {targets: {
+      'pi-roam': 'site/pi-native-id',
+      't3-code': {model_id: 'site/t3-native-id', driver_kind: 'pi'},
+    }}}}));
+    const options = {configPath, profile, role: 'implementation'};
+    assert.deepEqual(resolveModel({...options, harness: 'pi-roam'}), {
+      model_id: 'site/pi-native-id', reasoning_mode: null,
+    });
+    const providers = [{providerInstanceId: 'local', driverKind: 'pi', models: [{id: 'site/t3-native-id'}]}];
+    assert.deepEqual(resolveT3Model({...options, harness: 't3-code'}, {providers}), {
+      instanceId: 'local', model: 'site/t3-native-id',
+    });
+  }
+});
+
+test('checks exact IDs and selected effort in an optional portable Capy or Pi catalog', t => {
+  const path = join(fixture(t), 'catalog.json');
+  for (const harness of ['capy', 'pi-roam']) {
+    const args = [cli, '--role', 'verifier', '--harness', harness, '--profile', 'helium', '--config', bundled];
+    const run = (catalog, ...more) => {
+      writeFileSync(path, JSON.stringify(catalog));
+      return spawnSync(process.execPath, [...args, '--catalog', path, ...more], {encoding: 'utf8'});
+    };
+    const id = 'google/gemini-helium';
+    const available = {id, reasoning_modes: ['medium']};
+    const success = run({models: [available]});
+    assert.equal(success.status, 0, success.stderr);
+    assert.deepEqual(JSON.parse(success.stdout), {model_id: id, reasoning_mode: 'medium'});
+    for (const [catalog, error] of [
+      [{providers: []}, /lista models/],
+      [{models: [{...available, id: 'google/gemini-helium-medium'}]}, /no ofrece google\/gemini-helium en/],
+      [{models: [available, {id}]}, /duplicado/],
+      [{models: [{id}]}, /esfuerzo medium/],
+      [{models: [{id, reasoning_modes: ['high']}]}, /esfuerzo medium/],
+      [{models: [{id, reasoning_modes: 'medium'}]}, /esfuerzo medium/],
+    ]) {
+      const failure = run(catalog);
+      assert.equal(failure.status, 1);
+      assert.match(failure.stderr, error);
+      assert.equal(failure.stdout, '');
+    }
+    const noEffort = run({models: [{id}]}, '--reasoning', 'none');
+    assert.equal(noEffort.status, 0, noEffort.stderr);
+    assert.deepEqual(JSON.parse(noEffort.stdout), {model_id: id, reasoning_mode: null});
+    const offline = spawnSync(process.execPath, args, {encoding: 'utf8'});
+    assert.equal(offline.status, 0, offline.stderr);
+    assert.deepEqual(JSON.parse(offline.stdout), {model_id: id, reasoning_mode: 'medium'});
+  }
 });
 
 test('rejects missing models, disabled instances, ambiguous instances and invalid effort', () => {

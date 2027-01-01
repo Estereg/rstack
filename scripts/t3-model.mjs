@@ -1,6 +1,17 @@
-import {validEffortList} from './model-config.mjs';
+import {resolveModel, validEffortList} from './model-config.mjs';
 
 const effortOptions = new Set(['thought_level', 'effort', 'reasoningEffort', 'reasoning_effort', 'thinking_level']);
+
+export function resolveT3Model(options, catalog, instanceId) {
+  let t3Driver;
+  if (instanceId !== undefined && Array.isArray(catalog?.providers)) {
+    const instances = catalog.providers.filter(provider => provider?.providerInstanceId === instanceId);
+    if (instances.length > 1) throw new Error(`ID de instancia de T3 Code duplicado: ${instanceId}.`);
+    t3Driver = instances[0]?.driverKind;
+  }
+  const selection = resolveModel({...options, t3Driver});
+  return t3ModelSelection(selection, catalog, instanceId);
+}
 
 export function t3ModelSelection({model_id, reasoning_mode, driver_kind}, catalog, instanceId) {
   if (!Array.isArray(catalog?.providers)) throw new Error('El catálogo debe contener providers de orchestrator_capabilities.');

@@ -9,13 +9,17 @@ function validEffort(value) {
   return typeof value === 'string' && /^[a-z][a-z0-9_-]*$/.test(value);
 }
 
+function modelTarget(target) {
+  return typeof target === 'string' ? {model_id: target} : target;
+}
+
 export function validEffortList(values) {
   return Array.isArray(values) && values.every(validEffort);
 }
 
 export function resolveModel({
   role, harness, profile = process.env.RSTACK_MODEL_PROFILE,
-  model, reasoning, configPath = process.env.RSTACK_MODELS_CONFIG,
+  model, reasoning, configPath = process.env.RSTACK_MODELS_CONFIG, t3Driver,
 }) {
   if (!roles.includes(role)) throw new Error(`Rol inválido: ${role}. Usá ${roles.join(', ')}.`);
   if (!harnesses.includes(harness))
@@ -38,14 +42,20 @@ export function resolveModel({
   if (profile !== defaultProfile && !family) throw new Error(`Perfil de modelo desconocido: ${profile}.`);
 
   const bundledTarget = bundled.profiles[profile]?.targets?.[harness];
-  const configuredTarget = family?.targets?.[harness];
-  const target = typeof configuredTarget === 'string' ? {model_id: configuredTarget} : configuredTarget;
+  const target = modelTarget(family?.targets?.[harness]);
+  const byDriver = target?.by_driver;
+  const alternate = harness === 't3-code' && t3Driver !== undefined
+    && byDriver && Object.hasOwn(byDriver, t3Driver);
+  const route = alternate ? modelTarget(byDriver[t3Driver]) : target;
 
   let modelId = model;
   if (modelId === undefined) {
     if (family) {
-      modelId = target?.model_id ?? (harness === 't3-code' ? family.model_id : undefined);
-      if (!modelId) throw new Error(`Configurá profiles.${profile}.targets.${harness} con el ID de esa plataforma, o pasalo con --model.`);
+      modelId = route?.model_id ?? (!alternate && harness === 't3-code' ? family.model_id : undefined);
+      if (!modelId) {
+        const path = `profiles.${profile}.targets.${harness}${alternate ? `.by_driver.${t3Driver}` : ''}`;
+        throw new Error(`Configurá ${path} con el ID de esa plataforma, o pasalo con --model.`);
+      }
     } else if (harness === 't3-code') {
       modelId = base.targets?.[harness];
       if (!modelId) throw new Error('Elegí un perfil o pasá con --model el ID del catálogo de T3 Code.');
@@ -59,7 +69,9 @@ export function resolveModel({
   // An explicit native ID keeps the runtime’s effort defaults unless the caller supplies an effort.
   let effort = reasoning;
   if (effort === undefined && model === undefined) {
-    const roleEfforts = {...family?.roles, ...bundledTarget?.roles, ...target?.roles};
+    const roleEfforts = {
+      ...family?.roles, ...bundledTarget?.roles, ...target?.roles, ...(alternate ? route.roles : undefined),
+    };
     effort = family
       ? (Object.hasOwn(roleEfforts, role) ? roleEfforts[role] : roleEfforts[effortRole])
       : base.reasoning_mode;
@@ -67,16 +79,29 @@ export function resolveModel({
   if (effort === 'none') effort = null;
   if (effort != null && !validEffort(effort))
     throw new Error(`Esfuerzo inválido para ${role}: ${effort}.`);
-  const levels = target?.reasoning_modes === undefined ? family?.reasoning_modes : target.reasoning_modes;
+  const levels = route?.reasoning_modes !== undefined ? route.reasoning_modes
+    : target?.reasoning_modes !== undefined ? target.reasoning_modes : family?.reasoning_modes;
   if (family && effort != null && (!validEffortList(levels) || !levels.includes(effort)))
     throw new Error(`${profile} no admite el nivel ${effort} en rstack.`);
 
   const selection = {model_id: modelId, reasoning_mode: effort ?? null};
-  const driverKind = target?.driver_kind ?? bundledTarget?.driver_kind;
+  if (alternate && route.driver_kind !== undefined && route.driver_kind !== t3Driver)
+    throw new Error(`Tipo de proveedor T3 Code inválido para ${profile}.by_driver.${t3Driver}.`);
+  const driverKind = alternate ? t3Driver : target?.driver_kind ?? bundledTarget?.driver_kind;
   if (harness === 't3-code' && driverKind !== undefined) {
     if (typeof driverKind !== 'string' || !driverKind.trim())
       throw new Error(`Tipo de proveedor T3 Code inválido para ${profile}.`);
     selection.driver_kind = driverKind;
   }
   return selection;
+}
+
+export function checkPortableCatalog({model_id, reasoning_mode}, catalog, harness) {
+  if (!Array.isArray(catalog?.models)) throw new Error('El catálogo debe contener una lista models.');
+  const models = catalog.models.filter(model => model?.id === model_id);
+  if (!models.length) throw new Error(`${harness} no ofrece ${model_id} en el catálogo.`);
+  if (models.length > 1) throw new Error(`ID de modelo ${model_id} duplicado en el catálogo de ${harness}.`);
+  const levels = models[0].reasoning_modes;
+  if (reasoning_mode !== null && (!validEffortList(levels) || !levels.includes(reasoning_mode)))
+    throw new Error(`${model_id} no ofrece el esfuerzo ${reasoning_mode} en el catálogo de ${harness}.`);
 }

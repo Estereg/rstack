@@ -30,13 +30,66 @@ node scripts/model.mjs --role architect --harness capy --profile opus
 
 La salida entrega el ID y el nivel que usa esa plataforma. El rol `captain` acepta los mismos perfiles y usa el nivel de `architect` cuando el perfil no tiene uno propio. Su modelo de sesión también se puede elegir directamente en el cliente. `ui-auditor` hereda la configuración de `verifier` hasta que se le asigna una propia. Un modelo fuera del catálogo impide el lanzamiento y conserva la elección original.
 
+### DeepSeek, Claude Opus y Gemini
+
+| Modelo | Capy | Pi Roam | T3 Code |
+| --- | --- | --- | --- |
+| DeepSeek histórico | `custom/deepseek-v4-flash`, ID de la conexión histórica | Se conserva el ID histórico donde esa conexión lo ofrece | Requiere un ID publicado por una instancia habilitada |
+| DeepSeek Flash 1214 y V4 Pro | Perfiles `deepseek-flash` y `deepseek-pro` con IDs públicos de Capy | Configurá el ID que publique el proveedor del host | Configurá un destino para una instancia que anuncie el ID exacto, o usá `--model` con ese ID |
+| Opus 5.5 | Perfil `opus` | Perfil `opus` | Perfil `opus` en su conexión nativa, o elegí explícitamente la instancia Antigravity que anuncie Opus 5.5 |
+| Opus 5.6 | Perfil `opus-5-6` | Perfil `opus-5-6` | Perfil `opus-5-6` en su conexión nativa |
+| Gemini Helium, Neon y Carbon | Perfiles `helium`, `neon` y `carbon` | Los mismos perfiles con los IDs de Pi Roam | Los mismos perfiles contra el catálogo de Antigravity |
+
+Para otra versión de DeepSeek, Opus o Gemini usá `--model` con el ID completo que publique el host, o definí un perfil externo con los IDs de cada plataforma. Los nombres de un modelo y sus opciones pueden variar entre conexiones. Para DeepSeek, el ID de una API, el ID de una conexión privada y el del catálogo público de Capy se comprueban por separado. [Catálogo de Capy](https://docs.capy.ai/models-and-pricing) · [API de DeepSeek](https://api-docs.deepseek.com/) · [Modelos de Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)
+
+Google recomienda migrar de Hydrogen a Helium. Para trabajo nuevo, elegí el perfil `helium`. Si todavía necesitás Hydrogen, usá su ID exacto solo donde el cliente lo anuncie. El selector conserva la elección explícita y no cambia de modelo al reanudar una sesión. [Guía de migración a Helium](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium)
+
 ### Capy y Pi Roam
 
 Capy usa los IDs de su [catálogo](https://docs.capy.ai/models-and-pricing) con los prefijos `anthropic/` y `google/`. Los perfiles Fable y Neon usan `high` en Capy. Pi Roam usa los mismos IDs con sus [proveedores existentes](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md). Si tu conexión publica otro ID, ajustá `targets.capy` o `targets.pi-roam` del perfil. Tanto el despacho de issues como `architect-setup.mjs --profile <perfil>` resuelven esa configuración. Un Architect existente conserva la sesión y su modelo. Un destino puede ser un ID o un objeto con `model_id`, `reasoning_modes` y `roles` cuando una plataforma ofrece otros niveles.
 
+Para validar una selección contra los modelos del dispositivo o conexión, pasá `--catalog <archivo>` o `--catalog -` con los datos del selector de ese host en este formato:
+
+```json
+{
+  "models": [
+    {"id": "anthropic/claude-opus-5-5", "reasoning_modes": ["high"]},
+    {"id": "deepseek/deepseek-v4.1-flash-1214"}
+  ]
+}
+```
+
+El ID debe aparecer una sola vez. Si se solicita un esfuerzo, la entrada necesita la lista real de esfuerzos admitidos. Sin catálogo, el resolver local devuelve el ID y nivel configurados y el host comprueba si puede ejecutarlos al abrir. Los clientes que ya llaman al selector pueden seguir usando esa resolución local.
+
+Para registrar DeepSeek Flash en tu Pi y en T3, agregá a tu archivo `RSTACK_MODELS_CONFIG` los destinos que anuncian tus conexiones. Reemplazá ambos marcadores con los IDs exactos de esos catálogos:
+
+```json
+{
+  "profiles": {
+    "deepseek-flash": {
+      "targets": {
+        "pi-roam": "ID_DE_PI",
+        "t3-code": "ID_DE_T3"
+      }
+    }
+  }
+}
+```
+
+La configuración del usuario conserva el destino integrado de Capy. Si tu conexión exige pasar un nivel, agregá `reasoning_modes` con sus opciones y seleccioná un esfuerzo mediante `--reasoning` o en `roles`. Para DeepSeek Pro se usa la misma forma con el perfil `deepseek-pro`.
+
 ### T3 Code
 
 El [adaptador de T3 Code](harness/t3-code.md) traduce el perfil del rol al formato `modelSelection`. Valida el modelo y el nivel contra la instancia elegida, admite la selección nativa en una conversación y conserva las credenciales en el cliente.
+
+Para Opus 5.5 en una instancia Antigravity que lo anuncie:
+
+```sh
+node scripts/model.mjs --harness t3-code --role verifier --profile opus \
+  --catalog catalog.json --instance <id-de-instancia-antigravity>
+```
+
+La instancia explícita activa la ruta declarada para ese driver. Una selección sin instancia conserva la ruta predeterminada del perfil. El catálogo sigue determinando si ese ID y esfuerzo pueden usarse.
 
 ### Cursor y Claude Code
 

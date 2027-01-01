@@ -64,6 +64,8 @@ Es la única regla para esto, y depende del rol. «Worker» es el primero del is
 
 Resolvé el modelo con `node "$P/scripts/model.mjs" --harness <capy|pi-roam> --role <implementation|verifier|ui-auditor|architect>`. Usá `implementation` para el worker, `verifier` para la revisión y `ui-auditor` para UI. El [archivo de modelos](../../docs/models.md) define el perfil y el ID por plataforma. Pasá `reasoning_mode` solo si no es `null`. Guardá la selección con la sesión para retomar con los mismos valores. Si el host informa el modelo efectivo, comparalo con el ID solicitado antes de contar la sesión como despachada. La complejidad decide la máquina. Si el modelo no está disponible o la resolución falla, la sesión [no se abre](#si-la-sesión-no-se-abre).
 
+En T3 Code, obtené primero el catálogo del entorno y seguí el [adaptador de T3](../../docs/harness/t3-code.md#operar-el-despacho) para resolver y aplicar la selección nativa. Registrá la instancia y las opciones junto al modelo antes de abrir una sesión.
+
 ## 4. Abrir el worker
 
 1. Sacá el label de listo y poné `trabajando` **antes** de abrir. Si te cortás en el medio, el issue queda marcado en vez de arrancar dos veces.

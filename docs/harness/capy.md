@@ -13,6 +13,10 @@ Cómo se hace en Capy cada [operación del Captain](../../skills/captain/SKILL.m
 | Preguntar | `an ask … --wake capy:<tu thread>`, con la identidad `captain-<proyecto>`. Las respuestas, con `an answers`. |
 | Guardar | Tu Drive: `AGENTS.md` (reglas), `CREW.md` (tripulación) y `PROJECT.md` (ficha). |
 
+## Comprobar un modelo
+
+Resolvé la elección de rol con [el selector](../models.md) y cruzá el resultado con el catálogo de la conexión de Capy. Pasá el ID exacto y, cuando esté definido, `reasoningMode`. Registrá el modelo efectivo de un turno terminado para comprobar la conexión. DeepSeek Flash y Pro tienen perfiles optativos de Capy. El ID histórico de una conexión personalizada sigue siendo válido donde esa conexión lo ofrece.
+
 ## Al arrancar
 
 - **Rstack.** La máquina del Captain necesita un checkout al día: ese es `$P`. Los threads no usan el plugin de Claude Code, así que el encargo le dice a cada sesión qué archivos de `ram4-dev/rstack` leer.

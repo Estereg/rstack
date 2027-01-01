@@ -103,7 +103,7 @@ La regla que no cambia con la config: la clave privada de diseño vive en la má
 
 ## Modelos
 
-[Modelos y plataformas](docs/models.md) explica cómo elegir Haiku, Sonnet, Opus, Fable, Helium, Neon o Carbon por rol. `scripts/model.mjs` resuelve la selección para el despacho de Capy y Pi Roam y prepara una selección nativa de [T3 Code](docs/harness/t3-code.md) desde su catálogo. Los modelos históricos siguen como valores predeterminados. El Captain mantiene el modelo de la sesión al reanudarla o esperar el reset de cupo.
+[Modelos y plataformas](docs/models.md) explica cómo elegir Haiku, Sonnet, Opus, Fable, Helium, Neon o Carbon por rol. `scripts/model.mjs` resuelve la selección para el despacho de Capy y Pi Roam y prepara una selección nativa de [T3 Code](docs/harness/t3-code.md) desde su catálogo. Los modelos históricos siguen como valores predeterminados. El Captain mantiene el modelo de la sesión al reanudarla o esperar el reset de cupo. Para DeepSeek, Claude Opus y Gemini, consultá las [rutas por conexión y la verificación](docs/models.md#deepseek-claude-opus-y-gemini).
 
 El verifier de Claude Code usa Opus por defecto. Consultá [la política del hook](#lo-que-frenan-los-hooks) antes de elegir otro modelo.
 

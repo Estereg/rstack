@@ -6,7 +6,7 @@ T3 Code ejecuta el modelo a través de una instancia de proveedor ya conectada. 
 
 La skill [t3-model](../../skills/t3-model/SKILL.md) guía este flujo dentro de una sesión de T3 Code.
 
-1. Consultá `orchestrator_capabilities` en el entorno donde corre el hilo y obtené el objeto JSON con `providers`. Buscá el ID exacto en la [tabla de modelos](../models.md). Los perfiles Claude filtran por la conexión de Claude Agent dentro de T3 Code. Los perfiles Gemini usan la conexión Gemini existente de T3 Code.
+1. Consultá `orchestrator_capabilities` en el entorno donde corre el hilo y obtené el objeto JSON con `providers`. Buscá el ID exacto en la [tabla de modelos](../models.md). Los perfiles Claude usan su conexión nativa de forma predeterminada. Para Opus 5.5 podés seleccionar explícitamente una instancia Antigravity que lo anuncie. Los perfiles Gemini usan Antigravity. Para DeepSeek, elegí el ID exacto en una instancia que lo anuncie o configurá el destino del perfil. La ruta histórica de Capy no se traslada a T3 por su nombre.
 2. Pasá ese objeto al selector de rstack. Usá `--catalog -` para leerlo de la entrada estándar. Cuando varias instancias ofrecen el mismo modelo, indicá con `--instance` cuál usar. Los IDs de instancia corresponden a tu entorno.
 3. Usá la salida como `modelSelection` de `t3_thread_configure` para el hilo de trabajo o elegí los mismos valores en el selector de T3 Code. Para un hilo nuevo solicitado por el usuario, `t3_thread_launch` acepta el mismo objeto. La selección incluye `instanceId`, `model` y el nivel en la opción publicada por esa instancia, si corresponde.
 
@@ -22,6 +22,12 @@ Claude publica su nivel como `effort`, y la conexión Gemini de T3 Code lo publi
 La selección funciona con [Captain](../../skills/captain/SKILL.md), [Worker](../../skills/issue-worker/SKILL.md), [Verifier](../../agents/verifier.md), [Auditor de UI](../../agents/ui-auditor.md) y [Architect](../../agents/architect.md). En el encargo indicá el rol y el archivo correspondiente. Para revisión, abrí una sesión independiente sobre el HEAD indicado y conservá el formato de veredicto del rol. Las operaciones de Capy y Pi Roam siguen disponibles en sus respectivos adaptadores.
 
 Comprobá el estado del turno y el modelo ejecutado en `t3_thread_read`. El ID ejecutado puede incluir la variante de esfuerzo que eligió el cliente. El informe se lee del turno completado. Si usás Agent Notifications, conservá el MCP o CLI configurado en tu entorno. El intercambio de mensajes y veredictos utiliza el mismo formato para todos los modelos.
+
+## Operar el despacho
+
+Usá `delegate_task` para abrir un Worker, Verifier, Auditor de UI o Architect con su brief y, cuando el trabajo lo necesite, un worktree propio. Pasá `instanceId` como `target.providerInstanceId`, el ID como `target.model` y las opciones como `target.options`. Para retomar, usá `t3_thread_send` en la misma sesión. Comprobá su estado y resultado con `t3_thread_read`. El perfil de despacho y el Captain siguen fijando dónde puede correr cada rol. Esta integración de T3 solo puede usar los entornos visibles en T3 Code.
+
+El Captain guarda la instancia, el ID, las opciones efectivas y el HEAD cuando corresponda. Un resultado que rechaza el proveedor no abre el siguiente paso. La revisión independiente conserva su formato y su vínculo al HEAD. El Captain verifica esa evidencia antes de aceptar el cambio.
 
 ## Límite de la conexión
 

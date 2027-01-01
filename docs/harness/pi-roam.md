@@ -35,6 +35,8 @@ Describe lo que hay hoy, con los plugins Collies (`ram4.captains`) 0.23.0, `ram4
 
 Al arrancar, mirá `file` en la respuesta de `ram4__balancer__sessions__machines`: dice si la config está, si es válida y qué nombres no coinciden con ninguna máquina. Reemplaza a `dispatch-config.mjs --check` cuando no estás en el equipo donde corre Pi.
 
+Para comprobar DeepSeek, Opus o Gemini en un host nuevo, consultá los IDs y niveles de su conexión y [validá la selección](../models.md). Para DeepSeek, declarales a los perfiles Flash y Pro el ID que realmente anuncia tu Pi. Al terminar un turno cotejá el modelo efectivo con el que pidió el Captain.
+
 ## Despertar por hora
 
 Con el plugin `ram4.automations`, `save_automation` te despierta a vos o a una sesión tuya con un mensaje, o abre una sesión nueva con un encargo.
