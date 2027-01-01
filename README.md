@@ -103,9 +103,7 @@ La regla que no cambia con la config: la clave privada de diseño vive en la má
 
 ## Modelos
 
-[`config/models.json`](config/models.json) es la única fuente: `implementation` para el worker y sus delegados, `verifier` (para el verifier y el auditor de UI) y `architect`. `reasoning_mode: null` quiere decir que no se pasa esfuerzo. La complejidad de un issue decide en qué máquina corre, no con qué modelo, y cuando un proveedor llega a su límite [se espera el reset](skills/issue-dispatch/SKILL.md#límites-de-uso).
-
-Los IDs son los que usa este repo. Si tu plataforma los nombra distinto o usás otros, cambialos en tu fork: todavía no hay una config por usuario, como la de las máquinas. El hook de Claude Code pide que el verifier sea Opus.
+[Modelos y plataformas](docs/models.md) explica cómo elegir Haiku, Sonnet, Opus, Fable, Helium, Neon o Carbon por rol. `scripts/model.mjs` resuelve la selección para el despacho de Capy y Pi Roam y prepara una selección nativa de [T3 Code](docs/harness/t3-code.md) desde su catálogo. Los modelos históricos siguen como valores predeterminados. El Captain mantiene el modelo de la sesión al reanudarla o esperar el reset de cupo.
 
 ## Preguntar sin frenar la sesión
 
