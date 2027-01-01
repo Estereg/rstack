@@ -61,14 +61,15 @@ export function allowsVerifierModel(model, configured = process.env.RSTACK_CLAUD
  if(typeof model!=='string')return false;
  const bedrockPrefix=/^(?:(?:global|us|eu|jp|apac|au)\.)?anthropic\./i;
  const id=bedrockPrefix.test(model)
-  ?model.replace(bedrockPrefix,'').replace(/:0$/,'')
+  ?model.replace(bedrockPrefix,'').replace(/:0$/,'').replace(/-v\d+$/,'')
   :model;
- if(/^(?:opus|claude-(?:opus-[0-9]+(?:-[a-z0-9]+)*|[0-9]+(?:-[0-9]+)*-opus(?:-[a-z0-9]+)*))$/i.test(id))return true;
+ if(/^opus$/i.test(model)
+  ||/^claude-opus-\d+(?:-\d+)?(?:-\d{8}|-latest|-(?:low|medium|high|xhigh)(?:-fast)?|-fast)?$/i.test(id)
+  ||/^claude-\d+(?:-\d+)?-opus(?:-\d{8}|-latest)?$/i.test(id))return true;
  if(!configured.split(',').some(entry=>entry.trim()===model))return false;
- if(/^(?:sonnet|haiku|fable)$/i.test(model))return true;
- const nativeId=bedrockPrefix.test(model)?id.replace(/-v\d+$/,''):id;
- return /^claude-(?:sonnet|haiku|fable)-\d+(?:-\d+)?(?:-\d{8})?$/i.test(nativeId)
-  ||/^claude-\d+(?:-\d+)?-(?:sonnet|haiku|fable)(?:-\d{8}|-latest)?$/i.test(nativeId);
+ return /^(?:sonnet|haiku|fable)$/i.test(model)
+  ||/^claude-(?:sonnet|haiku|fable)-\d+(?:-\d+)?(?:-\d{8})?$/i.test(id)
+  ||/^claude-\d+(?:-\d+)?-(?:sonnet|haiku|fable)(?:-\d{8}|-latest)?$/i.test(id);
 }
 
 export function verifierModelViolation({tool_name,tool_input}, configured){

@@ -134,3 +134,16 @@ test('Fable requires explicit authorization for both the launch alias and transc
  assert.equal(approved.record([id]),null);
  assert.equal(approved.bash('gh pr ready'),null);
 });
+
+test('default Opus rejects arbitrary suffixes before launch and verdict recording', t=>{
+ const {launch,record,bash}=repo(t);
+ const fake='claude-opus-4-gemini';
+ assert.deepEqual([
+  launch('Agent',fake),launch('Task',fake),
+  record([fake])?.decision,bash('gh pr ready')?.permissionDecision,
+ ],['deny','deny','block','deny']);
+ const ids=['claude-3-opus-20240229','us.anthropic.claude-opus-4-5-20251101-v1:0','claude-opus-5-5-high-fast'];
+ for(const id of ids)assert.equal(launch('Agent',id),null);
+ assert.equal(record(ids),null);
+ assert.equal(bash('gh pr ready'),null);
+});

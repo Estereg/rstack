@@ -138,3 +138,15 @@ test('recognizes the worker branches', ()=>{
  assert.equal(isWorkerBranch('main'),false);
  assert.equal(issueFromBranch('agent/issue-12-intake-u82o'),12);
 });
+
+test('Opus accepts known effort and Bedrock suffixes only', ()=>{
+ for(const effort of ['low','medium','high','xhigh']){
+  for(const fast of ['','-fast']){
+   assert.equal(approvedVerifierModels([`claude-opus-5-5-${effort}${fast}`],''),true);
+  }
+ }
+ assert.equal(approvedVerifierModels(['anthropic.claude-3-opus-20240229-v1:0'],''),true);
+ for(const fake of ['claude-opus-4-gemini','claude-3-opus-fake','claude-opus-5-5-high-fast-extra','us.anthropic.claude-opus-4-gemini-v1:0']){
+  assert.equal(approvedVerifierModels([fake],fake),false,fake);
+ }
+});

@@ -105,7 +105,7 @@ La regla que no cambia con la config: la clave privada de diseño vive en la má
 
 [`config/models.json`](config/models.json) es la única fuente: `implementation` para el worker y sus delegados, `verifier` (para el verifier y el auditor de UI) y `architect`. `reasoning_mode: null` quiere decir que no se pasa esfuerzo. La complejidad de un issue decide en qué máquina corre, no con qué modelo, y cuando un proveedor llega a su límite [se espera el reset](skills/issue-dispatch/SKILL.md#límites-de-uso).
 
-Los IDs son los que usa este repo. Si tu plataforma los nombra distinto o usás otros, cambialos en tu fork: todavía no hay una config por usuario, como la de las máquinas. El hook de Claude Code pide que el verifier sea Opus.
+El verifier de Claude Code usa Opus por defecto. Consultá [la política del hook](#lo-que-frenan-los-hooks) antes de elegir otro modelo.
 
 ## Preguntar sin frenar la sesión
 
