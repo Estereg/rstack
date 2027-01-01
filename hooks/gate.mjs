@@ -65,10 +65,10 @@ export function allowsVerifierModel(model, configured = process.env.RSTACK_CLAUD
   :model;
  if(/^(?:opus|claude-(?:opus-[0-9]+(?:-[a-z0-9]+)*|[0-9]+(?:-[0-9]+)*-opus(?:-[a-z0-9]+)*))$/i.test(id))return true;
  if(!configured.split(',').some(entry=>entry.trim()===model))return false;
- if(/^(?:sonnet|haiku)$/i.test(model))return true;
+ if(/^(?:sonnet|haiku|fable)$/i.test(model))return true;
  const nativeId=bedrockPrefix.test(model)?id.replace(/-v\d+$/,''):id;
- return /^claude-(?:sonnet|haiku)-\d+(?:-\d+)?(?:-\d{8})?$/i.test(nativeId)
-  ||/^claude-\d+(?:-\d+)?-(?:sonnet|haiku)(?:-\d{8}|-latest)?$/i.test(nativeId);
+ return /^claude-(?:sonnet|haiku|fable)-\d+(?:-\d+)?(?:-\d{8})?$/i.test(nativeId)
+  ||/^claude-\d+(?:-\d+)?-(?:sonnet|haiku|fable)(?:-\d{8}|-latest)?$/i.test(nativeId);
 }
 
 export function verifierModelViolation({tool_name,tool_input}, configured){

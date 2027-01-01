@@ -115,3 +115,22 @@ test('configured Claude aliases and exact IDs work alongside default Opus', t=>{
  assert.equal(record(['claude-opus-5-5',...ids]),null);
  assert.equal(bash('gh pr ready'),null);
 });
+
+test('Fable requires explicit authorization for both the launch alias and transcript ID', t=>{
+ const id='claude-fable-5-2';
+ const defaults=repo(t);
+ assert.equal(defaults.launch('Agent','fable'),'deny');
+ assert.equal(defaults.launch('Task',id),'deny');
+ assert.equal(defaults.record([id])?.decision,'block');
+ assert.equal(defaults.bash('gh pr ready')?.permissionDecision,'deny');
+
+ const aliasOnly=repo(t,{models:'fable'});
+ assert.equal(aliasOnly.launch('Agent','fable'),null);
+ assert.equal(aliasOnly.record([id])?.decision,'block');
+
+ const approved=repo(t,{models:`fable,${id}`});
+ assert.equal(approved.launch('Agent','fable'),null);
+ assert.equal(approved.launch('Task',id),null);
+ assert.equal(approved.record([id]),null);
+ assert.equal(approved.bash('gh pr ready'),null);
+});
