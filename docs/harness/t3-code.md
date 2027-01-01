@@ -31,9 +31,9 @@ Comprobá el estado del turno y el modelo ejecutado en `t3_thread_read`. El ID e
 | Decir | `t3_thread_send`. Usá `steer` si el cambio debe entrar en un turno activo, o `queue` si puede esperar. Para retomar una sesión detenida, conservá su contexto y su selección. |
 | Leer | `t3_thread_read` para el estado, el informe y el modelo ejecutado. |
 | Contar | `t3_thread_list` muestra las sesiones visibles. Si no podés comprobar la ocupación de la máquina para el cupo del perfil, dejá ese despacho pendiente. |
-| Cerrar | `task_cancel` para frenar una tarea delegada. Antes de limpiar su worktree, aplicá las comprobaciones de cierre del perfil. |
-| Despertar | T3 avisa al terminar una tarea delegada. El seguimiento de PR avisa sobre cambios en esa PR. Registrá por separado las señales de issues y cupos que el entorno no ofrece. |
-| Preguntar | Usá el canal de preguntas del hilo. Pedí secretos por el canal seguro de T3. |
+| Cerrar | `task_cancel` para frenar una tarea delegada y `t3_thread_organize` con `archive` para archivar una sesión terminada. Antes de limpiar su worktree, aplicá las comprobaciones de cierre del perfil. |
+| Despertar | T3 avisa al terminar una tarea delegada. El seguimiento de PR avisa sobre cambios en esa PR. Si el dueño pide programar un aviso, usá `schedule_task` donde esté disponible. Registrá por separado las señales de issues y cupos que el entorno no ofrece. |
+| Preguntar | Usá el canal de preguntas del hilo. Si necesitás seguir trabajando mientras esperás la respuesta y Agent Notifications está configurado, usá `an ask` con la identidad del Captain. Pedí secretos por el canal seguro de T3. |
 | Guardar | Conservá la ficha, las reglas y los resultados en las notas locales del Captain, fuera del historial de la sesión. |
 
 Para el Architect, conservá el hilo del proyecto y la identidad de Agent Notifications que haya provisionado el dueño.
