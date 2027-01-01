@@ -4,7 +4,7 @@ Un flujo propio para llevar issues de GitHub desde la idea hasta el merge con ag
 
 Para escribir el código, el worker usa `poteto-mode` y los playbooks de [pstack](https://github.com/cursor/plugins/tree/main/pstack), de poteto, que vienen incluidos. Lo demás es de rstack: los roles, el despacho, el diseño AEL firmado, la verificación formal antes del TDD, el review adversarial obligatorio y cómo se acepta la PR.
 
-La parte de pstack es un fork congelado: el texto adaptado de pstack se edita acá y no se sincroniza con upstream. Atribuciones y licencias en [`NOTICE.md`](NOTICE.md).
+La parte de pstack es un fork congelado: el texto adaptado de pstack se edita acá y no se sincroniza con upstream. Atribuciones y licencias en [`NOTICE.md`](NOTICE.md). Para usar los playbooks en Capy, Pi Roam o T3 Code, empezá por el [adaptador de pstack](docs/harness/pstack.md) y la [guía](docs/guide/README.md).
 
 ```sh
 claude plugin marketplace add ram4-dev/rstack

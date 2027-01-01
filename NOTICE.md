@@ -6,6 +6,8 @@ rstack incluye y adapta texto de estos proyectos. Sus licencias siguen aplicando
 |---|---|---|
 | [pstack](https://github.com/cursor/plugins/tree/main/pstack), © 2026 Lauren Tan (poteto) | MIT, texto completo en [`LICENSE-pstack`](LICENSE-pstack) | Las skills de `skills/` salvo `captain`, `issue-dispatch`, `issue-worker`, `plan-issues` y `vault-env`, los agentes `poteto-agent` y `comment-sicko`, y `docs/`, adaptados con el prefijo del plugin cambiado de `pstack:` a `rstack:`. Es un fork congelado: el texto vive acá y no se sincroniza con upstream. Además, `skills/plan-issues` adapta el playbook Multi-phase plan y el checkpoint de paralelismo del playbook Feature de `poteto-mode`; `skills/issue-worker` delega en `poteto-mode` y sus playbooks; `agents/verifier` adapta la regla de veredicto independiente del playbook Shipping y el criterio de bloqueo del playbook Autopilot-full. |
 
+La referencia para la adaptación portable es [cursor/plugins en `6806285`](https://github.com/cursor/plugins/tree/6806285baa693aa11896f68bdb1b9d12d54ff779/pstack). La guía enlaza a las ilustraciones de esa revisión. Se distribuye el manifiesto de rstack. El paquete de Benny y los manifiestos de instalación de Cursor siguen en el repositorio original.
+
 Licencia de pstack, completa:
 
 ```

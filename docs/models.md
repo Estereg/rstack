@@ -5,8 +5,8 @@ Rstack selecciona el modelo para cada rol y delega la ejecución al cliente de a
 | Perfil | ID de origen | Implementación | Verifier y auditoría de UI | Architect |
 | --- | --- | --- | --- | --- |
 | `default` | Configuración histórica por rol | DeepSeek Flash histórico | Opus 5.5 | Opus 5.5 |
-| `deepseek-flash` | DeepSeek V4.1 Flash 1214 en Capy, ID del host en Pi o T3 | Nivel del host | Nivel del host | Nivel del host |
-| `deepseek-pro` | DeepSeek V4 Pro en Capy, ID del host en Pi o T3 | Nivel del host | Nivel del host | Nivel del host |
+| `deepseek-flash` | DeepSeek V4.1 Flash 1214 en Capy, ID de la conexión en Pi Roam o T3 Code | Nivel del host | Nivel del host | Nivel del host |
+| `deepseek-pro` | DeepSeek V4 Pro en Capy, ID de la conexión en Pi Roam o T3 Code | Nivel del host | Nivel del host | Nivel del host |
 | `haiku` | `claude-haiku-5-5` | low | medium | medium |
 | `sonnet` | `claude-sonnet-5-6` | medium | high | high |
 | `opus` | `claude-opus-5-5` | high | high | high |
@@ -42,7 +42,7 @@ La salida entrega el ID y el nivel que usa esa plataforma. El rol `captain` acep
 | Opus 5.6 | Perfil `opus-5-6` | Perfil `opus-5-6` | Perfil `opus-5-6` en su conexión nativa |
 | Gemini Helium, Neon y Carbon | Perfiles `helium`, `neon` y `carbon` | Los mismos perfiles con los IDs de Pi Roam | Los mismos perfiles contra el catálogo de Antigravity |
 
-Para otra versión de DeepSeek, Opus o Gemini usá `--model` con el ID completo que publique el host, o definí un perfil externo con los IDs de cada plataforma. Los nombres de un modelo y sus opciones pueden variar entre conexiones. Para DeepSeek, el ID de una API, el ID de una conexión privada y el del catálogo público de Capy se comprueban por separado. [Catálogo de Capy](https://docs.capy.ai/models-and-pricing) · [API de DeepSeek](https://api-docs.deepseek.com/) · [Modelos de Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)
+Para otra versión de DeepSeek, Opus o Gemini usá `--model` con el ID completo que publique el host, o definí un perfil externo con los IDs de cada plataforma. Los nombres de un modelo y sus opciones pueden variar entre conexiones. Para DeepSeek, el ID de una API, el ID de una conexión privada y el del catálogo público de Capy se comprueban por separado. [Catálogo de Capy](https://docs.capy.ai/models-and-pricing) · [API de DeepSeek](https://api-docs.deepseek.com/) · [Configuración de proveedores consultada para Pi Roam](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md)
 
 Google recomienda migrar de Hydrogen a Helium. Para trabajo nuevo, elegí el perfil `helium`. Si todavía necesitás Hydrogen, usá su ID exacto solo donde el cliente lo anuncie. El selector conserva la elección explícita y no cambia de modelo al reanudar una sesión. [Guía de migración a Helium](https://docs.cloud.google.com/gemini/platform/models/guides/gemini-helium)
 
@@ -63,7 +63,7 @@ Para validar una selección contra los modelos del dispositivo o conexión, pas�
 
 El ID debe aparecer una sola vez. Si se solicita un esfuerzo, la entrada necesita la lista real de esfuerzos admitidos. Sin catálogo, el resolver local devuelve el ID y nivel configurados y el host comprueba si puede ejecutarlos al abrir. Los clientes que ya llaman al selector pueden seguir usando esa resolución local.
 
-Para registrar DeepSeek Flash en tu Pi y en T3, agregá a tu archivo `RSTACK_MODELS_CONFIG` los destinos que anuncian tus conexiones. Reemplazá ambos marcadores con los IDs exactos de esos catálogos:
+Para registrar DeepSeek Flash en Pi Roam y T3 Code, agregá a tu archivo `RSTACK_MODELS_CONFIG` los destinos que anuncian tus conexiones. Reemplazá ambos marcadores con los IDs exactos de esos catálogos:
 
 ```json
 {

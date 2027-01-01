@@ -6,9 +6,11 @@ icon: crown
 color: yellow
 ---
 
-# Poteto mode
+On Capy, Pi Roam, and T3 Code, read [the portable pstack adapter](../../docs/harness/pstack.md) before using this skill.
 
 In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
+
+# Poteto mode
 
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
@@ -29,7 +31,6 @@ The remaining triggers live only here:
 - PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
 - Long or unattended work → **show-me-your-work**.
-- **Formal before TDD.** When the repo's `## Perfil rstack` declares `verificar formal`, run it and get it green before you write the TDD test, because the model decides what the test may assert. When the change touches states, concurrency, or idempotency, extend the spec first with the **statechart** skill (TLA+ or Lean 4, as the repo declares) and commit it where the profile says. With no spec and none declared, say so in one line and continue.
 
 ## Principles
 
@@ -94,9 +95,9 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 - Trivial mechanical edits: `claude-opus-5-5-high-fast`.
 - Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
 
-**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two runs of the configured primary model at its highest allowed effort failed the same brief’s check. Say which. Difficulty alone never qualifies.
+**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
 
-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. For routine work, consider a host-advertised Haiku or Helium option. Sonnet and Neon suit scoped coding work. Opus handles complex coding. Reserve Fable or Carbon for longer investigations when the host advertises those models. The default Google panel seat is Neon. Treat these as distinct families and use only reasoning levels advertised for the selected family by the active host. If the Task tool rejects a slug, never pass it again. For an explicit model, report the incompatibility or choose another level of the same family according to the budget. Use the role default only when the role is unconfigured. An inherited model is an explicit choice and should be reported as such.
+**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
 
 You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 

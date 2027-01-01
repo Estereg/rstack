@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Reflect
 
+On Capy, Pi Roam, and T3 Code, read [the portable pstack adapter](../../docs/harness/pstack.md) before using this skill.
+
 In Claude Code, read [the Claude Code adapter](../../docs/harness/claude-code.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Claude Code.
 
 Mine this conversation for durable learnings and route each to an edit on an existing skill.

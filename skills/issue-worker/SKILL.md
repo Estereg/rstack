@@ -26,7 +26,7 @@ P=${RSTACK_ROOT:-$(ls -d ~/.claude/plugins/cache/rstack/rstack/*/ 2>/dev/null | 
 [ -n "$P" ] || P=$HOME/.agents
 ```
 
-Leé completo `$P/skills/poteto-mode/SKILL.md`, y desde ahí todo lo que poteto-mode te pida leer. Si no está, pará: es un bloqueo. El adaptador `$P/docs/harness/claude-code.md` sólo aplica en Claude Code: en otra herramienta seguí sin él.
+Leé completo `$P/skills/poteto-mode/SKILL.md`, y desde ahí todo lo que poteto-mode te pida leer. Si no está, pará: es un bloqueo. En Claude Code, leé `$P/docs/harness/claude-code.md`. En Capy, Pi Roam y T3 Code, leé también [el adaptador portátil de pstack](../../docs/harness/pstack.md). Las reglas de este issue prevalecen donde los playbooks describan una operación distinta, incluida la apertura en borrador y la revisión a cargo del Captain.
 
 ## 2. Verificación formal
 
