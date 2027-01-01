@@ -33,7 +33,7 @@ A quién le toca cada paso está en el [reparto de roles](skills/issue-worker/ro
 | Resolver un issue y entregar la PR en borrador | [`issue-worker`](skills/issue-worker/SKILL.md) |
 | El rol de Captain, de punta a punta | [`captain`](skills/captain/SKILL.md) · [plantillas](skills/captain/plantillas/) |
 | Despachar issues: máquina, modelo, worker, verifier, auditoría de UI y fallos | [`issue-dispatch`](skills/issue-dispatch/SKILL.md) |
-| Ser Captain en tu plataforma | [Capy](docs/harness/capy.md) · [Pi Roam](docs/harness/pi-roam.md) |
+| Ser Captain en tu plataforma | [Capy](docs/harness/capy.md) · [Pi Roam](docs/harness/pi-roam.md) · [T3 Code](docs/harness/t3-code.md#operar-el-despacho) |
 | Dimensionar y partir en issues | [`plan-issues`](skills/plan-issues/SKILL.md) |
 | Las claves por repo (labels, `verificar`, `verificar formal`, `UI`, `auditoría de UI`, `merge`) | [`perfil.md`](skills/issue-worker/perfil.md) |
 | El review adversarial y su veredicto | [`agents/verifier.md`](agents/verifier.md) |
@@ -134,7 +134,7 @@ vault-env run --names AN_OWNER_KEY -- node scripts/captain-setup.mjs --project r
 
 Instala o actualiza `~/.aiglobal/mcp` y `~/.local/bin/an`, crea o rota la clave del Captain en `~/.config/agent-notifications/captain-<proyecto>.key` (600) sin mostrarla, lo habilita en el chat del proyecto y deja configurados los MCP de Claude Code, Codex y OpenCode con las claves `claude-<host>`, `codex-<host>` y `opencode-<host>`. Es idempotente. El Captain usa siempre `AN_AGENT=captain-<proyecto> ~/.local/bin/an`; una decisión, permiso, secreto o aprobación que necesita al dueño va por `ask` con `--context` y `--wake capy:<thread id>` (y al menos dos `--option` si es una decisión), no solo por el chat.
 
-`--thread` y `--wake capy:` son para Capy. En Pi Roam el Captain le pregunta al dueño con [la herramienta de la plataforma](docs/harness/pi-roam.md), y la respuesta le llega a su conversación.
+`--thread` y `--wake capy:` son para Capy. En Pi Roam el Captain le pregunta al dueño con [la herramienta de la plataforma](docs/harness/pi-roam.md), y la respuesta le llega a su conversación. En [T3 Code](docs/harness/t3-code.md#operar-el-despacho) usa el canal de preguntas del hilo.
 
 `<host>` sale de `--host`; si no, de la config cuando hay una sola máquina `captain`; si no, del hostname corto. Si la máquina ya tiene claves, dale en la config el nombre con el que se crearon: con otro nombre, el setup crea claves nuevas y reemplaza las que están en uso. `--check` muestra qué nombre va a usar, sin escribir.
 
@@ -208,7 +208,7 @@ Es idempotente: lo que ya está bien no se toca y no pisa config ajena. Lo únic
 
 #### El Architect: `architect-setup`
 
-[`scripts/architect-setup.mjs`](scripts/architect-setup.mjs) usa la API de Capy. En Pi Roam no sirve: el Captain [abre al Architect con `start`](docs/harness/pi-roam.md#diferencias), y su clave y su lugar en el chat los crea el dueño desde la app de Agent Notifications.
+[`scripts/architect-setup.mjs`](scripts/architect-setup.mjs) usa la API de Capy. En Pi Roam no sirve: el Captain [abre al Architect con `start`](docs/harness/pi-roam.md#diferencias), y su clave y su lugar en el chat los crea el dueño desde la app de Agent Notifications. En T3 Code, el Captain [abre una sesión para el Architect](docs/harness/t3-code.md#operar-el-despacho) y usa la identidad de Agent Notifications que haya provisionado el dueño.
 
 ```sh
 node scripts/architect-setup.mjs --project r4code --captain "R4 Manager" --device-id <machine id> --ssh ovh-agents

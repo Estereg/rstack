@@ -25,7 +25,18 @@ Comprobá el estado del turno y el modelo ejecutado en `t3_thread_read`. El ID e
 
 ## Operar el despacho
 
-Usá `delegate_task` para abrir un Worker, Verifier, Auditor de UI o Architect con su brief y, cuando el trabajo lo necesite, un worktree propio. Pasá `instanceId` como `target.providerInstanceId`, el ID como `target.model` y las opciones como `target.options`. Para retomar, usá `t3_thread_send` en la misma sesión. Comprobá su estado y resultado con `t3_thread_read`. El perfil de despacho y el Captain siguen fijando dónde puede correr cada rol. Esta integración de T3 solo puede usar los entornos visibles en T3 Code.
+| Operación del Captain | En T3 Code |
+| --- | --- |
+| Abrir | `delegate_task` con el brief del rol. Pasá `instanceId` como `target.providerInstanceId`, el ID como `target.model` y las opciones como `target.options`. Usá un worktree propio cuando corresponda. Elegí el entorno entre los visibles con `t3_environment_links` y permitidos por el perfil de despacho. |
+| Decir | `t3_thread_send`. Usá `steer` si el cambio debe entrar en un turno activo, o `queue` si puede esperar. Para retomar una sesión detenida, conservá su contexto y su selección. |
+| Leer | `t3_thread_read` para el estado, el informe y el modelo ejecutado. |
+| Contar | `t3_thread_list` muestra las sesiones visibles. Si no podés comprobar la ocupación de la máquina para el cupo del perfil, dejá ese despacho pendiente. |
+| Cerrar | `task_cancel` para frenar una tarea delegada. Antes de limpiar su worktree, aplicá las comprobaciones de cierre del perfil. |
+| Despertar | T3 avisa al terminar una tarea delegada. El seguimiento de PR avisa sobre cambios en esa PR. Registrá por separado las señales de issues y cupos que el entorno no ofrece. |
+| Preguntar | Usá el canal de preguntas del hilo. Pedí secretos por el canal seguro de T3. |
+| Guardar | Conservá la ficha, las reglas y los resultados en las notas locales del Captain, fuera del historial de la sesión. |
+
+Para el Architect, conservá el hilo del proyecto y la identidad de Agent Notifications que haya provisionado el dueño.
 
 El Captain guarda la instancia, el ID, las opciones efectivas y el HEAD cuando corresponda. Un resultado que rechaza el proveedor no abre el siguiente paso. La revisión independiente conserva su formato y su vínculo al HEAD. El Captain verifica esa evidencia antes de aceptar el cambio.
 

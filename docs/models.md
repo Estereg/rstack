@@ -48,7 +48,7 @@ Google recomienda migrar de Hydrogen a Helium. Para trabajo nuevo, elegí el per
 
 ### Capy y Pi Roam
 
-Capy usa los IDs de su [catálogo](https://docs.capy.ai/models-and-pricing) con los prefijos `anthropic/` y `google/`. Los perfiles Fable y Neon usan `high` en Capy. Pi Roam usa los mismos IDs con sus [proveedores existentes](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md). Si tu conexión publica otro ID, ajustá `targets.capy` o `targets.pi-roam` del perfil. Tanto el despacho de issues como `architect-setup.mjs --profile <perfil>` resuelven esa configuración. Un Architect existente conserva la sesión y su modelo. Un destino puede ser un ID o un objeto con `model_id`, `reasoning_modes` y `roles` cuando una plataforma ofrece otros niveles.
+Capy usa los IDs de su [catálogo](https://docs.capy.ai/models-and-pricing) con los prefijos `anthropic/` y `google/`. Los perfiles Fable y Neon usan `high` en Capy. Pi Roam usa los mismos IDs con sus [proveedores existentes](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md). Si tu conexión publica otro ID, ajustá `targets.capy` o `targets.pi-roam` del perfil. El despacho de issues usa esa configuración en ambas plataformas. En Capy, `architect-setup.mjs --profile <perfil>` también la usa al crear un Architect. En Pi Roam, [abrí al Architect con `start`](harness/pi-roam.md#diferencias). Un Architect existente conserva la sesión y su modelo. Un destino puede ser un ID o un objeto con `model_id`, `reasoning_modes` y `roles` cuando una plataforma ofrece otros niveles.
 
 Para validar una selección contra los modelos del dispositivo o conexión, pasá `--catalog <archivo>` o `--catalog -` con los datos del selector de ese host en este formato:
 
@@ -91,7 +91,7 @@ node scripts/model.mjs --harness t3-code --role verifier --profile opus \
   --catalog catalog.json --instance <id-de-instancia-antigravity>
 ```
 
-La instancia explícita activa la ruta declarada para ese driver. Una selección sin instancia conserva la ruta predeterminada del perfil. El catálogo sigue determinando si ese ID y esfuerzo pueden usarse. Los niveles por rol del destino T3 son compartidos por sus rutas alternativas. Para cambiar el nivel solo en una ruta, usá `targets.t3-code.by_driver.<driver>.roles` en el perfil. Por ejemplo, `roles.verifier: high` en el destino alternativo de Antigravity conserva ese nivel aunque el destino general de T3 pida `xhigh`.
+La instancia explícita activa la ruta declarada para ese driver. Una selección sin instancia conserva la ruta predeterminada del perfil. El catálogo sigue determinando si ese ID y esfuerzo pueden usarse. Los niveles por rol del destino T3 son compartidos por sus rutas alternativas. Para cambiar el nivel solo en una ruta, usá `targets.t3-code.by_driver.<driver>.roles` en el perfil. Por ejemplo, `roles.verifier: high` en el destino alternativo de Antigravity conserva ese nivel aunque el destino general de T3 pida `xhigh`. Si el destino general fija además `roles.ui-auditor`, ajustá esa clave por separado en la ruta de Antigravity.
 
 ### Cursor y Claude Code
 
