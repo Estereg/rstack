@@ -5,6 +5,14 @@ const roles = ['implementation', 'verifier', 'ui-auditor', 'architect', 'captain
 const harnesses = ['capy', 'pi-roam', 't3-code'];
 const defaultProfile = 'default';
 
+function validEffort(value) {
+  return typeof value === 'string' && /^[a-z][a-z0-9_-]*$/.test(value);
+}
+
+export function validEffortList(values) {
+  return Array.isArray(values) && values.every(validEffort);
+}
+
 export function resolveModel({
   role, harness, profile = process.env.RSTACK_MODEL_PROFILE,
   model, reasoning, configPath = process.env.RSTACK_MODELS_CONFIG,
@@ -57,9 +65,10 @@ export function resolveModel({
       : base.reasoning_mode;
   }
   if (effort === 'none') effort = null;
-  if (effort != null && (typeof effort !== 'string' || !/^[a-z][a-z0-9_-]*$/.test(effort)))
+  if (effort != null && !validEffort(effort))
     throw new Error(`Esfuerzo inválido para ${role}: ${effort}.`);
-  if (family && effort != null && !(target?.reasoning_modes ?? family.reasoning_modes)?.includes(effort))
+  const levels = target?.reasoning_modes === undefined ? family?.reasoning_modes : target.reasoning_modes;
+  if (family && effort != null && (!validEffortList(levels) || !levels.includes(effort)))
     throw new Error(`${profile} no admite el nivel ${effort} en rstack.`);
 
   const selection = {model_id: modelId, reasoning_mode: effort ?? null};

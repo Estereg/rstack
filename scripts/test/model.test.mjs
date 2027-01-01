@@ -196,3 +196,69 @@ for (const capy of ['custom/neon', {model_id: 'custom/neon'}, {model_id: 'custom
     }
   });
 }
+
+test('requires exact effort lists in both profile and platform config', t => {
+  const configPath = join(fixture(t), 'models.json');
+  const choice = {configPath, profile: 'neon', harness: 'capy', role: 'verifier'};
+  for (const reasoning_modes of ['xhigh', ['xhigh'], ['high', 1], ['high', 'bad level'], null, {}]) {
+    for (const neon of [{reasoning_modes}, {targets: {capy: {model_id: 'custom/neon', reasoning_modes}}}]) {
+      writeFileSync(configPath, JSON.stringify({profiles: {neon}}));
+      assert.throws(() => resolveModel(choice), /no admite el nivel high/);
+    }
+  }
+});
+
+const high = {model_id: 'gemini-4-neon', reasoning_mode: 'high'};
+
+test('rejects repeated effort IDs before matching levels and validates every effort list', () => {
+  const valid = {id: 'thought_level', values: ['high']};
+  for (const other of [
+    {id: 'thought_level', values: ['xhigh']},
+    {id: 'effort', values: ['low', false]},
+    {id: 'effort', values: 'low'},
+    {id: 'effort', values: ['bad level']},
+  ]) {
+    const model = {id: high.model_id, options: [valid, other]};
+    const invalid = {providers: [{providerInstanceId: 'primary', models: [model]}]};
+    assert.throws(() => t3ModelSelection(high, invalid), /esfuerzo high/);
+  }
+});
+
+test('requires nonblank string IDs for both catalog and requested instances', () => {
+  for (const id of ['', '  ', null, false, 0, {}]) {
+    const providers = [{...catalog.providers[0], providerInstanceId: id}];
+    assert.throws(() => t3ModelSelection(high, {providers}), /instancia/);
+    assert.throws(() => t3ModelSelection(high, catalog, id), /--instance/);
+  }
+});
+
+test('rejects duplicate instance IDs even across different drivers and model lists', () => {
+  const [gemini, claude] = catalog.providers;
+  const providers = [gemini, {...claude, providerInstanceId: gemini.providerInstanceId}];
+  for (const instance of [undefined, gemini.providerInstanceId]) {
+    assert.throws(() => t3ModelSelection({...high, driver_kind: gemini.driverKind}, {providers}, instance), /duplicad/);
+  }
+});
+
+test('an empty --instance never falls back to automatic selection', () => {
+  for (const harness of ['capy', 't3-code']) {
+    const args = [cli, '--role', 'verifier', '--harness', harness, '--profile', 'neon', '--config', bundled, '--instance='];
+    if (harness === 't3-code') args.push('--catalog', '-');
+    const run = spawnSync(process.execPath, args, {encoding: 'utf8', input: JSON.stringify(catalog)});
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /--instance/);
+    assert.equal(run.stdout, '');
+  }
+});
+
+test('accepts a unique effort match alongside distinct options and unrelated settings', () => {
+  const options = [
+    {id: 'thought_level', values: ['high']},
+    {id: 'effort', values: ['low']},
+    {id: 'fast', values: [true, false]},
+  ];
+  const providers = [{providerInstanceId: 'primary', models: [{id: high.model_id, options}]}];
+  assert.deepEqual(t3ModelSelection(high, {providers}), {
+    instanceId: 'primary', model: high.model_id, options: {thought_level: 'high'},
+  });
+});

@@ -15,7 +15,7 @@ try {
   } else {
     const isT3 = values.harness === 't3-code';
     if (isT3 && !values.catalog) throw new Error('T3 Code requiere --catalog con la salida de orchestrator_capabilities.');
-    if (!isT3 && (values.catalog || values.instance)) throw new Error('--catalog y --instance son para T3 Code.');
+    if (!isT3 && (values.catalog !== undefined || values.instance !== undefined)) throw new Error('--catalog y --instance son para T3 Code.');
     const selection = resolveModel({...values, configPath: values.config});
     if (isT3) {
       const catalog = JSON.parse(readFileSync(values.catalog === '-' ? 0 : values.catalog, 'utf8'));
