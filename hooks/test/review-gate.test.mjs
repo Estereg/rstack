@@ -25,6 +25,7 @@ function repo(t,{branch='agent/issue-7-x',pr=null,labels='agent:running',models=
   return stdout?JSON.parse(stdout):null;
  };
  return {
+  launch:(tool_name,model)=>hook('pre',{tool_name,tool_input:{subagent_type:'rstack:verifier',model}})?.hookSpecificOutput?.permissionDecision??null,
   bash:command=>hook('pre',{tool_name:'Bash',tool_input:{command}})?.hookSpecificOutput??null,
   stop:(input={})=>hook('stop',input),
   record:executed=>{
@@ -92,4 +93,25 @@ test('records verdicts only when the transcript uses approved verifier models', 
  const mixed=repo(t,{models:'sonnet,claude-sonnet-5-6'});
  assert.equal(mixed.record(['claude-sonnet-5-6','claude-haiku-5-5']).decision,'block');
  assert.equal(mixed.bash('gh pr ready').permissionDecision,'deny');
+});
+
+for(const model of ['gemini-4-neon','fake-sonnet','claude-gemini-4','claude-sonnet-4-fake','us.anthropic.gemini-4-neon:0']){
+ test(`configuration cannot authorize ${model} for launch or PASS`, t=>{
+  const {launch,record,bash}=repo(t,{models:model});
+  assert.deepEqual([
+   launch('Agent',model),launch('Task',model),
+   record([model])?.decision,bash('gh pr ready')?.permissionDecision,
+  ],['deny','deny','block','deny']);
+ });
+}
+
+test('configured Claude aliases and exact IDs work alongside default Opus', t=>{
+ const ids=['claude-sonnet-5-6','claude-3-haiku-20240307','us.anthropic.claude-3-5-sonnet-20241022-v2:0'];
+ const {launch,record,bash}=repo(t,{models:['sonnet','haiku',...ids].join(', ')});
+ for(const model of ['opus','sonnet','haiku',...ids]){
+  assert.equal(launch('Agent',model),null);
+  assert.equal(launch('Task',model),null);
+ }
+ assert.equal(record(['claude-opus-5-5',...ids]),null);
+ assert.equal(bash('gh pr ready'),null);
 });

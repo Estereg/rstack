@@ -158,7 +158,7 @@ Los del plugin corren en Claude Code, en la máquina de la sesión, y solo en ra
 - **registran** el veredicto de un verifier que corre como subagente, en `.git/rstack/verdicts/<sha>.jsonl`, solo si el HEAD es el que revisó, el árbol está limpio y hay modelos registrados en la transcripción y todos están autorizados;
 - **frenan una vez el cierre del turno** si la PR está abierta fuera de borrador y el HEAD no tiene `PASS`, salvo que el issue esté en `falló`. Con un borrador, el turno cierra.
 
-El entorno de confianza que inicia Claude Code puede autorizar modelos nativos adicionales con `RSTACK_CLAUDE_VERIFIER_MODELS`. La lista separada por comas incluye el alias que recibe Agent y el ID que aparece en la transcripción, por ejemplo `sonnet,claude-sonnet-5-6`.
+Opus siempre está autorizado. El entorno de confianza que inicia Claude Code puede habilitar Sonnet y Haiku con `RSTACK_CLAUDE_VERIFIER_MODELS`. Separá con comas el alias que recibe Agent o Task y el ID exacto de la transcripción, por ejemplo `sonnet,claude-sonnet-5-6`. Cada entrada se autoriza por separado. Si usás Bedrock, incluí el ID completo con su prefijo. El hook comprueba el formato de los alias e IDs de Claude e ignora otras familias, sin consultar el catálogo del proveedor.
 
 Son una ayuda contra el descuido, no una garantía: un comando escrito de otra forma los esquiva. `RSTACK_GATE=1` los activa en cualquier rama y `RSTACK_GATE=0` los apaga.
 
