@@ -70,6 +70,14 @@ test('translates a pstack selection through each host catalog', t => {
   const chatOnly = run('t3-code', 'claude-opus-5-5-high', t3, ['--instance', 'test']);
   assert.equal(chatOnly.status, 1);
   assert.match(chatOnly.stderr, /permite delegar/);
+  const nativeArgs = [
+    cli, '--harness', 't3-code', '--role', 'implementation', '--catalog', t3,
+    '--model', 'claude-opus-5-5',
+  ];
+  assert.equal(spawnSync(process.execPath, nativeArgs).status, 0);
+  const nativeDelegate = spawnSync(process.execPath, [...nativeArgs, '--delegate'], {encoding: 'utf8'});
+  assert.equal(nativeDelegate.status, 1);
+  assert.match(nativeDelegate.stderr, /permite delegar/);
   const withoutCatalog = spawnSync(process.execPath, [
     cli, '--harness', 'pi-roam', '--role', 'implementation', '--pstack-model', 'claude-opus-5-5-high',
   ], {encoding: 'utf8'});
