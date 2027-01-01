@@ -27,6 +27,70 @@ test('keeps the historical dispatch defaults, including the UI reviewer', () => 
   }
 });
 
+test('translates a pstack selection through each host catalog', t => {
+  const dir = fixture(t);
+  const capy = join(dir, 'capy.json');
+  const roam = join(dir, 'roam.json');
+  const t3 = join(dir, 't3.json');
+  writeFileSync(capy, JSON.stringify({models: [
+    {id: 'google/gemini-4-neon', reasoning_modes: ['high']},
+  ]}));
+  writeFileSync(roam, JSON.stringify({models: [
+    {id: 'anthropic/claude-opus-5-5', reasoning_modes: ['high', 'xhigh']},
+  ]}));
+  writeFileSync(t3, JSON.stringify({providers: [
+    {providerInstanceId: 'test', driverKind: 'antigravity', models: [
+      {id: 'claude-opus-5-5', options: [{id: 'thought_level', values: ['high']}]},
+    ]},
+  ]}));
+  const run = (harness, slug, catalog, extra = []) => spawnSync(process.execPath, [
+    cli, '--harness', harness, '--role', 'implementation', '--config', bundled,
+    '--pstack-model', slug, '--catalog', catalog, ...extra,
+  ], {encoding: 'utf8'});
+
+  const results = [
+    [run('capy', 'cursor-gemini-4-neon-high', capy), {model_id: 'google/gemini-4-neon', reasoning_mode: 'high'}],
+    [run('pi-roam', 'claude-opus-5-5-xhigh', roam), {model_id: 'anthropic/claude-opus-5-5', reasoning_mode: 'xhigh'}],
+    [run('t3-code', 'claude-opus-5-5-high', t3, ['--instance', 'test']), {
+      instanceId: 'test', model: 'claude-opus-5-5', options: {thought_level: 'high'},
+    }],
+  ];
+  for (const [result, expected] of results) {
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), expected);
+  }
+  assert.match(run('capy', 'gemini-4-neon-xhigh', capy).stderr, /xhigh/);
+  assert.match(run('pi-roam', 'claude-opus-5-5-high-fast', roam).stderr, /equivalencia/);
+  assert.match(run('capy', 'gemini-4-neon-high', capy, ['--profile', 'opus']).stderr, /no se combina/);
+  const withoutCatalog = spawnSync(process.execPath, [
+    cli, '--harness', 'pi-roam', '--role', 'implementation', '--pstack-model', 'claude-opus-5-5-high',
+  ], {encoding: 'utf8'});
+  assert.equal(withoutCatalog.status, 1);
+  assert.match(withoutCatalog.stderr, /catálogo/);
+});
+
+test('supports intentional inheritance and configured slug aliases without guessing a native ID', t => {
+  const dir = fixture(t);
+  const config = join(dir, 'models.json');
+  const catalog = join(dir, 'catalog.json');
+  writeFileSync(config, JSON.stringify({
+    pstack_aliases: {'deepseek-flash': 'deepseek-flash'},
+    profiles: {'deepseek-flash': {targets: {'pi-roam': 'test/flash'}}},
+  }));
+  writeFileSync(catalog, JSON.stringify({models: [{id: 'test/flash'}]}));
+  const run = (slug, extra = []) => spawnSync(process.execPath, [
+    cli, '--harness', 'pi-roam', '--role', 'implementation', '--config', config,
+    '--pstack-model', slug, ...extra,
+  ], {encoding: 'utf8'});
+
+  const inherit = run('inherit-parent');
+  assert.equal(inherit.status, 0, inherit.stderr);
+  assert.deepEqual(JSON.parse(inherit.stdout), {inherit: true});
+  const flash = run('deepseek-flash', ['--catalog', catalog]);
+  assert.equal(flash.status, 0, flash.stderr);
+  assert.deepEqual(JSON.parse(flash.stdout), {model_id: 'test/flash', reasoning_mode: null});
+});
+
 const models = {
   haiku: ['anthropic', 'claude-haiku-5-5', ['low', 'medium', 'medium']],
   sonnet: ['anthropic', 'claude-sonnet-5-6', ['medium', 'high', 'high']],

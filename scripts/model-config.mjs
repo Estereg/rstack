@@ -17,13 +17,39 @@ export function validEffortList(values) {
   return Array.isArray(values) && values.every(validEffort);
 }
 
+export function pstackModelOptions({slug, role, harness, configPath = process.env.RSTACK_MODELS_CONFIG}) {
+  validateRoute(role, harness);
+  if (slug === 'auto' || slug === 'inherit-parent') return {inherit: true};
+  const [, name, reasoning, fast] = /^(?:cursor-)?([a-z\d-]+?)(?:-(low|medium|high|xhigh|max))?(-fast)?$/.exec(slug) ?? [];
+  if (!name) throw new Error(`Modelo de pstack inválido: ${slug}.`);
+  const bundled = JSON.parse(readFileSync(defaults, 'utf8'));
+  const overrides = configPath ? JSON.parse(readFileSync(configPath, 'utf8')) : {};
+  const aliases = overrides.pstack_aliases ?? {};
+  if (Object.hasOwn(aliases, slug)) {
+    const profile = aliases[slug];
+    if (typeof profile !== 'string' || profile === defaultProfile)
+      throw new Error(`Perfil inválido en pstack_aliases para ${slug}.`);
+    return {profile, reasoning};
+  }
+  const profiles = {...bundled.profiles, ...overrides.profiles};
+  const matches = Object.keys(profiles).filter(key =>
+    (profiles[key]?.model_id ?? bundled.profiles[key]?.model_id) === name,
+  );
+  if (fast || matches.length !== 1)
+    throw new Error(`No hay una equivalencia inequívoca para ${slug}. Configurá pstack_aliases o elegí otra opción.`);
+  return {profile: matches[0], reasoning};
+}
+
+function validateRoute(role, harness) {
+  if (!roles.includes(role)) throw new Error(`Rol inválido: ${role}. Usá ${roles.join(', ')}.`);
+  if (!harnesses.includes(harness)) throw new Error(`Plataforma inválida: ${harness}.`);
+}
+
 export function resolveModel({
   role, harness, profile = process.env.RSTACK_MODEL_PROFILE,
   model, reasoning, configPath = process.env.RSTACK_MODELS_CONFIG, t3Driver,
 }) {
-  if (!roles.includes(role)) throw new Error(`Rol inválido: ${role}. Usá ${roles.join(', ')}.`);
-  if (!harnesses.includes(harness))
-    throw new Error(`Plataforma inválida: ${harness}.`);
+  validateRoute(role, harness);
 
   const bundled = JSON.parse(readFileSync(defaults, 'utf8'));
   const overrides = configPath ? JSON.parse(readFileSync(configPath, 'utf8')) : {};
