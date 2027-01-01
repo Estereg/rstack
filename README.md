@@ -105,6 +105,8 @@ La regla que no cambia con la config: la clave privada de diseño vive en la má
 
 [Modelos y plataformas](docs/models.md) explica cómo elegir Haiku, Sonnet, Opus, Fable, Helium, Neon o Carbon por rol. `scripts/model.mjs` resuelve la selección para el despacho de Capy y Pi Roam y prepara una selección nativa de [T3 Code](docs/harness/t3-code.md) desde su catálogo. Los modelos históricos siguen como valores predeterminados. El Captain mantiene el modelo de la sesión al reanudarla o esperar el reset de cupo.
 
+El verifier de Claude Code usa Opus por defecto. Consultá [la política del hook](#lo-que-frenan-los-hooks) antes de elegir otro modelo.
+
 ## Preguntar sin frenar la sesión
 
 Una sesión desatendida no puede quedarse esperando a una persona. Cuando un worker llega a una decisión de producto, a un dato que solo tiene el dueño o a un permiso, le pregunta a su Captain y sigue con todo lo que no depende de la respuesta. Si la decisión es del dueño, el Captain se la lleva por el medio de su plataforma ([adaptadores](skills/captain/SKILL.md#operaciones-de-la-plataforma)). Uno de esos medios es **[Agent Notifications](https://github.com/ram4-dev/agent-notifications)**.
