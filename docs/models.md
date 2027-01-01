@@ -4,7 +4,9 @@ Rstack selecciona el modelo para cada rol y delega la ejecución al cliente de a
 
 | Perfil | ID de origen | Implementación | Verifier y auditoría de UI | Architect |
 | --- | --- | --- | --- | --- |
-| `default` | Configuración histórica por rol | DeepSeek Flash | Opus 5.5 | Opus 5.5 |
+| `default` | Configuración histórica por rol | DeepSeek Flash histórico | Opus 5.5 | Opus 5.5 |
+| `deepseek-flash` | DeepSeek V4.1 Flash 1214 en Capy, ID del host en Pi o T3 | Nivel del host | Nivel del host | Nivel del host |
+| `deepseek-pro` | DeepSeek V4 Pro en Capy, ID del host en Pi o T3 | Nivel del host | Nivel del host | Nivel del host |
 | `haiku` | `claude-haiku-5-5` | low | medium | medium |
 | `sonnet` | `claude-sonnet-5-6` | medium | high | high |
 | `opus` | `claude-opus-5-5` | high | high | high |
@@ -89,7 +91,7 @@ node scripts/model.mjs --harness t3-code --role verifier --profile opus \
   --catalog catalog.json --instance <id-de-instancia-antigravity>
 ```
 
-La instancia explícita activa la ruta declarada para ese driver. Una selección sin instancia conserva la ruta predeterminada del perfil. El catálogo sigue determinando si ese ID y esfuerzo pueden usarse.
+La instancia explícita activa la ruta declarada para ese driver. Una selección sin instancia conserva la ruta predeterminada del perfil. El catálogo sigue determinando si ese ID y esfuerzo pueden usarse. Los niveles por rol del destino T3 son compartidos por sus rutas alternativas. Para cambiar el nivel solo en una ruta, usá `targets.t3-code.by_driver.<driver>.roles` en el perfil. Por ejemplo, `roles.verifier: high` en el destino alternativo de Antigravity conserva ese nivel aunque el destino general de T3 pida `xhigh`.
 
 ### Cursor y Claude Code
 
