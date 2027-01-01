@@ -43,3 +43,5 @@ A pstack slug ending in `-fast` requests a variant. An entry in `pstack_aliases`
 | Autonomous runs, loops and Automations | Use native wakes only where available. A timer or callback cannot stand in for a missing event source. Record where the host cannot keep the loop alive or access the original automation. |
 
 When the host lacks a capability, name the affected step and its evidence. Continue independent steps. If the unavailable capability is required for a verdict, completion or merge, leave that gate pending. Use the [original guide](../guide/README.md) for the workflow and this file for those platform decisions.
+
+[Claude Desktop](claude-desktop.md) can load the same workflow and role documents through a local read-only MCP server.
