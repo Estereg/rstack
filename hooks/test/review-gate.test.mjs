@@ -9,7 +9,7 @@ import {fileURLToPath} from 'node:url';
 const HOOK=fileURLToPath(new URL('../review-gate.mjs',import.meta.url));
 
 // A repo on `branch` with one commit, and a fake gh that answers with `pr` and the issue's `labels`.
-function repo(t,{branch='agent/issue-7-x',pr=null,labels='agent:running'}={}){
+function repo(t,{branch='agent/issue-7-x',pr=null,labels='agent:running',models=''}={}){
  const dir=mkdtempSync(join(tmpdir(),'rstack-gate-')),bin=mkdtempSync(join(tmpdir(),'rstack-gh-'));
  t.after(()=>{for(const path of [dir,bin])rmSync(path,{recursive:true,force:true});});
  const git=(...args)=>execFileSync('git',['-C',dir,'-c','user.name=t','-c','user.email=t@t',...args],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();
@@ -20,13 +20,22 @@ function repo(t,{branch='agent/issue-7-x',pr=null,labels='agent:running'}={}){
  const sha=git('rev-parse','HEAD');
  const {RSTACK_GATE:_,...env}=process.env;
  const hook=(mode,input)=>{
-  const {status,stdout,stderr}=spawnSync(process.execPath,[HOOK,mode],{encoding:'utf8',input:JSON.stringify({cwd:dir,...input}),env:{...env,PATH:bin+delimiter+env.PATH}});
+  const {status,stdout,stderr}=spawnSync(process.execPath,[HOOK,mode],{encoding:'utf8',input:JSON.stringify({cwd:dir,...input}),env:{...env,PATH:bin+delimiter+env.PATH,RSTACK_CLAUDE_VERIFIER_MODELS:models}});
   assert.equal(status,0,stderr);
   return stdout?JSON.parse(stdout):null;
  };
  return {
   bash:command=>hook('pre',{tool_name:'Bash',tool_input:{command}})?.hookSpecificOutput??null,
   stop:(input={})=>hook('stop',input),
+  record:executed=>{
+   const transcript=join(bin,'verifier.jsonl');
+   const lines=executed.map(model=>JSON.stringify({type:'assistant',message:{model}}));
+   writeFileSync(transcript,lines.join('\n'));
+   return hook('record',{
+    agent_type:'rstack:verifier',agent_transcript_path:transcript,
+    last_assistant_message:`VEREDICTO: PASS\nHEAD: ${sha}`,
+   });
+  },
   verdict:value=>{const at=join(dir,'.git/rstack/verdicts');mkdirSync(at,{recursive:true});writeFileSync(join(at,`${sha}.jsonl`),JSON.stringify({sha,verdict:value})+'\n');},
  };
 }
@@ -69,4 +78,18 @@ test('the turn closes with a draft, and not with a listed PR without a PASS', t=
  // An answer without isDraft is not proof of a draft.
  assert.equal(repo(t,{pr:{state:'OPEN'}}).stop().decision,'block');
  assert.equal(repo(t,{pr:{state:'OPEN',isDraft:false},labels:'agent:failed'}).stop(),null);
+});
+
+test('records verdicts only when the transcript uses approved verifier models', t=>{
+ const approved=repo(t,{models:'sonnet,claude-sonnet-5-6'});
+ assert.equal(approved.record(['claude-sonnet-5-6']),null);
+ assert.equal(approved.bash('gh pr ready'),null);
+
+ const onlyOpus=repo(t);
+ assert.equal(onlyOpus.record(['claude-sonnet-5-6']).decision,'block');
+ assert.equal(onlyOpus.bash('gh pr ready').permissionDecision,'deny');
+
+ const mixed=repo(t,{models:'sonnet,claude-sonnet-5-6'});
+ assert.equal(mixed.record(['claude-sonnet-5-6','claude-haiku-5-5']).decision,'block');
+ assert.equal(mixed.bash('gh pr ready').permissionDecision,'deny');
 });

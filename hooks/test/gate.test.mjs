@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {allOpus,decide,gatedAction,isWorkerBranch,issueFromBranch,modelsFrom,parseVerdict,tampers,verifierModelViolation} from '../gate.mjs';
+import {approvedVerifierModels,decide,gatedAction,isWorkerBranch,issueFromBranch,modelsFrom,parseVerdict,tampers,verifierModelViolation} from '../gate.mjs';
 
 const bash=command=>({tool_name:'Bash',tool_input:{command}});
 const SHA='a'.repeat(40);
@@ -83,11 +83,13 @@ test('lets ordinary work through', ()=>{
  assert.equal(gatedAction({tool_name:'mcp__t3-code__pull_request_update',tool_input:{}}),null);
 });
 
-test('only rstack:verifier on a non-Opus model is refused', ()=>{
+test('the hook checks only rstack:verifier against the configured model policy', ()=>{
  const agent=(subagent_type,model)=>({tool_name:'Agent',tool_input:{subagent_type,model,prompt:'x'}});
  assert.ok(verifierModelViolation(agent('rstack:verifier','sonnet')));
  assert.equal(verifierModelViolation(agent('rstack:verifier')),null);
  assert.equal(verifierModelViolation(agent('rstack:verifier','opus')),null);
+ assert.equal(verifierModelViolation(agent('rstack:verifier','sonnet'),'sonnet'),null);
+ assert.ok(verifierModelViolation(agent('rstack:verifier','gemini-4-neon'),'sonnet'));
  assert.equal(verifierModelViolation(agent('pstack:poteto-agent','sonnet')),null);
 });
 
@@ -112,9 +114,13 @@ test('reads the models from the subagent transcript', ()=>{
   {type:'assistant',message:{model:'claude-opus-5-5'}},
  ].map(entry=>JSON.stringify(entry)).join('\n')+'\nnot json\n';
  assert.deepEqual(modelsFrom(transcript),['claude-opus-5-5']);
- assert.equal(allOpus(['claude-opus-5-5']),true);
- assert.equal(allOpus(['claude-opus-5-5','claude-sonnet-5-5']),false);
- assert.equal(allOpus([]),false);
+ assert.equal(approvedVerifierModels(['claude-opus-5-5']),true);
+ assert.equal(approvedVerifierModels(['claude-opus-5-5','claude-sonnet-5-5']),false);
+ assert.equal(approvedVerifierModels([]),false);
+ assert.equal(approvedVerifierModels(['fake-opus']),false);
+ assert.equal(approvedVerifierModels(['claude-3-opus-20240229']),true);
+ assert.equal(approvedVerifierModels(['claude-sonnet-5-5'], 'sonnet,claude-sonnet-5-5'),true);
+ assert.equal(approvedVerifierModels(['claude-sonnet-5-5','gemini-helium'], 'sonnet,claude-sonnet-5-5'),false);
 });
 
 test('a HEAD needs a PASS and no FAIL', ()=>{

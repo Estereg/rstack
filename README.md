@@ -154,9 +154,11 @@ Los del plugin corren en Claude Code, en la máquina de la sesión, y solo en ra
 
 - **dejan** abrir la PR solo en borrador: `gh pr create --draft …`, con `--draft` primero, o la herramienta de PR del agente con `draft: true`;
 - **niegan** pasarla a lista, ponerle el label de review y mergearla (con `gh`, `gh api` o la herramienta de PR) si en ese checkout el HEAD actual no tiene un `PASS` de `rstack:verifier`, o si tiene algún `FAIL`. Con el verifier en otra sesión nunca lo tiene, y está bien: eso le toca al Captain;
-- **niegan** lanzar `rstack:verifier` como subagente con un modelo que no sea Opus;
-- **registran** el veredicto de un verifier que corre como subagente, en `.git/rstack/verdicts/<sha>.jsonl`, solo si el HEAD es el que revisó, el árbol está limpio y todas sus respuestas vinieron de Opus;
+- **niegan** lanzar `rstack:verifier` como subagente con un modelo ajeno a la política local del verifier (Opus por defecto);
+- **registran** el veredicto de un verifier que corre como subagente, en `.git/rstack/verdicts/<sha>.jsonl`, solo si el HEAD es el que revisó, el árbol está limpio y hay modelos registrados en la transcripción y todos están autorizados;
 - **frenan una vez el cierre del turno** si la PR está abierta fuera de borrador y el HEAD no tiene `PASS`, salvo que el issue esté en `falló`. Con un borrador, el turno cierra.
+
+El entorno de confianza que inicia Claude Code puede autorizar modelos nativos adicionales con `RSTACK_CLAUDE_VERIFIER_MODELS`. La lista separada por comas incluye el alias que recibe Agent y el ID que aparece en la transcripción, por ejemplo `sonnet,claude-sonnet-5-6`.
 
 Son una ayuda contra el descuido, no una garantía: un comando escrito de otra forma los esquiva. `RSTACK_GATE=1` los activa en cualquier rama y `RSTACK_GATE=0` los apaga.
 
