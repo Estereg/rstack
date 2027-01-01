@@ -60,7 +60,11 @@ export function tampers({tool_name,tool_input}){
 export function allowsVerifierModel(model, configured = process.env.RSTACK_CLAUDE_VERIFIER_MODELS ?? ''){
  if(typeof model!=='string')return false;
  const extra=configured.split(',').map(id=>id.trim()).filter(Boolean);
- return /^(?:opus|claude-(?:opus-[0-9]+(?:-[a-z0-9]+)*|[0-9]+(?:-[0-9]+)*-opus(?:-[a-z0-9]+)*))$/i.test(model)
+ const bedrockPrefix=/^(?:(?:global|us|eu|jp|apac|au)\.)?anthropic\./i;
+ const opusId=bedrockPrefix.test(model)
+  ?model.replace(bedrockPrefix,'').replace(/:0$/,'')
+  :model;
+ return /^(?:opus|claude-(?:opus-[0-9]+(?:-[a-z0-9]+)*|[0-9]+(?:-[0-9]+)*-opus(?:-[a-z0-9]+)*))$/i.test(opusId)
   ||extra.includes(model);
 }
 

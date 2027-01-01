@@ -119,6 +119,9 @@ test('reads the models from the subagent transcript', ()=>{
  assert.equal(approvedVerifierModels([]),false);
  assert.equal(approvedVerifierModels(['fake-opus']),false);
  assert.equal(approvedVerifierModels(['claude-3-opus-20240229']),true);
+ assert.equal(approvedVerifierModels(['global.anthropic.claude-opus-5-6']),true);
+ assert.equal(approvedVerifierModels(['us.anthropic.claude-opus-4-5-20251101-v1:0']),true);
+ assert.equal(approvedVerifierModels(['global.anthropic.claude-sonnet-5-6']),false);
  assert.equal(approvedVerifierModels(['claude-sonnet-5-5'], 'sonnet,claude-sonnet-5-5'),true);
  assert.equal(approvedVerifierModels(['claude-sonnet-5-5','gemini-helium'], 'sonnet,claude-sonnet-5-5'),false);
 });
